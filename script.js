@@ -3,7 +3,10 @@ const NativeRemote =
     window.Capacitor?.Plugins?.NsyncRemote ||
     window.Capacitor?.registerPlugin?.("NsyncRemote");
 
+// =====================================
 // ELEMENTS
+// =====================================
+
 const pinInput = document.getElementById("pin");
 const statusEl = document.getElementById("status");
 const toastEl = document.getElementById("toast");
@@ -30,8 +33,26 @@ const selectedTVIP =
 const clearSelectionButton =
     document.getElementById("clearSelection");
 
+// Protect Mode elements
+const protectToggle =
+    document.getElementById("protectToggle");
 
+const protectStatus =
+    document.getElementById("protectStatus");
+
+const protectButtonText =
+    document.getElementById("protectButtonText");
+
+const protectNote =
+    document.getElementById("protectNote");
+
+const remoteDot =
+    document.getElementById("remoteDot");
+
+// =====================================
 // APP STATE
+// =====================================
+
 let selectedTV = null;
 
 let pairingStarted = false;
@@ -45,8 +66,10 @@ let discoveryTimer = null;
 let discoveryRunning = false;
 let connecting = false;
 
-const discoveredTVs = new Map();
+let protectEnabled = false;
+let protectBusy = false;
 
+const discoveredTVs = new Map();
 
 // =====================================
 // TOAST
@@ -63,7 +86,6 @@ function toast(message) {
     }, 3000);
 }
 
-
 // =====================================
 // IP VALIDATION
 // =====================================
@@ -71,7 +93,6 @@ function toast(message) {
 function validIp(ip) {
     return /^(?:(?:25[0-5]|2[0-4]\d|1?\d?\d)\.){3}(?:25[0-5]|2[0-4]\d|1?\d?\d)$/.test(ip);
 }
-
 
 // =====================================
 // STATUS
@@ -81,7 +102,6 @@ function setStatus(message, color = "#ffb86b") {
     statusEl.textContent = message;
     statusEl.style.color = color;
 }
-
 
 // =====================================
 // NATIVE PLUGIN
@@ -95,7 +115,6 @@ function getNativePlugin() {
 
     return NativeRemote;
 }
-
 
 // =====================================
 // ANDROID KEY CODES
@@ -149,7 +168,6 @@ function getKeyCode(command) {
     return KEY_CODES[normalizeCommand(command)] ?? null;
 }
 
-
 // =====================================
 // SELECTED TV UI
 // =====================================
@@ -166,7 +184,8 @@ function updateSelectedTVUI() {
         selectedTVIP.textContent =
             selectedTV.host;
 
-        connectButton.disabled = false;
+        connectButton.disabled =
+            protectEnabled || connecting;
 
         scanMessage.textContent =
             "TV selected. Press Connect to continue.";
@@ -187,19 +206,22 @@ function updateSelectedTVUI() {
     }
 }
 
-
 // =====================================
 // SELECT TV
 // =====================================
 
 function selectTV(tv) {
 
+    if (protectEnabled) {
+        toast("Disable Protect Mode before connecting.");
+        return;
+    }
+
     if (!tv || !validIp(tv.host)) {
         toast("Invalid TV address.");
         return;
     }
 
-    // Store only the selected device.
     selectedTV = {
         name: tv.name || "Android TV",
         host: tv.host,
@@ -208,7 +230,6 @@ function selectTV(tv) {
 
     updateSelectedTVUI();
 
-    // Update selected card appearance.
     document.querySelectorAll(".tv-device").forEach(card => {
         card.classList.toggle(
             "selected",
@@ -221,7 +242,6 @@ function selectTV(tv) {
     stopTVDiscovery();
 }
 
-
 // =====================================
 // RENDER DISCOVERED TV
 // =====================================
@@ -232,7 +252,6 @@ function renderTV(tv) {
         return;
     }
 
-    // Avoid duplicate IP entries.
     if (discoveredTVs.has(tv.host)) {
         return;
     }
@@ -256,7 +275,6 @@ function renderTV(tv) {
     info.appendChild(address);
 
     const selectButton = document.createElement("button");
-
     selectButton.type = "button";
     selectButton.textContent = "Select";
 
@@ -273,7 +291,6 @@ function renderTV(tv) {
         discoveredTVs.size +
         " compatible TV(s) found. Select your TV.";
 }
-
 
 // =====================================
 // STOP DISCOVERY
@@ -293,10 +310,9 @@ async function stopTVDiscovery() {
         console.warn("Discovery stop:", error);
     }
 
-    findTVButton.disabled = false;
+    findTVButton.disabled = protectEnabled;
     findTVButton.textContent = "🔍 Scan Again";
 }
-
 
 // =====================================
 // REMOVE DISCOVERY LISTENERS
@@ -315,7 +331,6 @@ async function removeDiscoveryListeners() {
     }
 }
 
-
 // =====================================
 // FIND TV
 // =====================================
@@ -328,11 +343,14 @@ async function findTVs() {
         return;
     }
 
-    await stopTVDiscovery();
+    if (protectEnabled) {
+        toast("Disable Protect Mode first.");
+        return;
+    }
 
+    await stopTVDiscovery();
     await removeDiscoveryListeners();
 
-    // Clear previous scan results and selection.
     selectedTV = null;
     discoveredTVs.clear();
 
@@ -353,7 +371,7 @@ async function findTVs() {
         discoveryListener = await plugin.addListener(
             "tvFound",
             tv => {
-                if (discoveryRunning) {
+                if (discoveryRunning && !protectEnabled) {
                     renderTV(tv);
                 }
             }
@@ -362,7 +380,6 @@ async function findTVs() {
         discoveryErrorListener = await plugin.addListener(
             "discoveryError",
             event => {
-
                 scanMessage.textContent =
                     event.message || "TV discovery failed.";
 
@@ -380,16 +397,12 @@ async function findTVs() {
             await stopTVDiscovery();
 
             if (discoveredTVs.size === 0) {
-
                 scanMessage.textContent =
                     "No compatible TV found. Check Wi-Fi and try again.";
-
             } else {
-
                 scanMessage.textContent =
                     discoveredTVs.size +
                     " TV(s) found. Select your TV.";
-
             }
 
         }, 15000);
@@ -405,13 +418,11 @@ async function findTVs() {
     }
 }
 
-
 // =====================================
 // FIND TV BUTTON
 // =====================================
 
 findTVButton.addEventListener("click", findTVs);
-
 
 // =====================================
 // CLEAR SELECTED TV
@@ -419,7 +430,7 @@ findTVButton.addEventListener("click", findTVs);
 
 clearSelectionButton.addEventListener("click", () => {
 
-    if (connecting) return;
+    if (connecting || protectEnabled) return;
 
     selectedTV = null;
 
@@ -432,14 +443,17 @@ clearSelectionButton.addEventListener("click", () => {
     toast("TV selection cleared.");
 });
 
-
 // =====================================
 // CONNECT TO SELECTED TV
 // =====================================
 
 connectButton.addEventListener("click", async () => {
 
-    // Never use an unselected IP.
+    if (protectEnabled) {
+        toast("Disable Protect Mode first.");
+        return;
+    }
+
     if (!selectedTV) {
         toast("Please select a TV first.");
         return;
@@ -451,7 +465,6 @@ connectButton.addEventListener("click", async () => {
 
     if (!plugin) return;
 
-    // Capture the exact selected device for this attempt.
     const targetTV = {
         name: selectedTV.name,
         host: selectedTV.host,
@@ -482,10 +495,14 @@ connectButton.addEventListener("click", async () => {
         connectionMessage.textContent =
             "Connecting to " + targetTV.name + "...";
 
-        // Always pair with the selected TV IP.
+        // Only selected TV IP is used.
         const result = await plugin.startPairing({
             host: targetTV.host
         });
+
+        if (protectEnabled) {
+            throw new Error("TV Protect Mode is enabled.");
+        }
 
         if (result.state !== "awaiting_pin") {
             throw new Error(
@@ -511,21 +528,18 @@ connectButton.addEventListener("click", async () => {
         connectionMessage.textContent =
             error.message || "Could not connect to selected TV.";
 
-        toast(
-            error.message || "Pairing failed."
-        );
+        toast(error.message || "Pairing failed.");
 
     } finally {
 
         connecting = false;
 
-        connectButton.disabled = !selectedTV;
-        findTVButton.disabled = false;
+        connectButton.disabled =
+            !selectedTV || protectEnabled;
 
+        findTVButton.disabled = protectEnabled;
     }
-
 });
-
 
 // =====================================
 // CONNECT REMOTE SESSION
@@ -539,7 +553,10 @@ async function connectRemoteSession(host) {
         throw new Error("Native remote plugin unavailable.");
     }
 
-    // Guard against accidentally connecting to another IP.
+    if (protectEnabled) {
+        throw new Error("TV Protect Mode is enabled.");
+    }
+
     if (!selectedTV || selectedTV.host !== host) {
         throw new Error("Selected TV changed. Select the TV again.");
     }
@@ -552,6 +569,10 @@ async function connectRemoteSession(host) {
     const result = await plugin.connectRemote({
         host: selectedTV.host
     });
+
+    if (protectEnabled) {
+        throw new Error("TV Protect Mode is enabled.");
+    }
 
     if (!result || result.connected !== true) {
         throw new Error("Remote connection was not confirmed.");
@@ -568,7 +589,6 @@ async function connectRemoteSession(host) {
     toast("Connected to " + selectedTV.name);
 }
 
-
 // =====================================
 // VERIFY PIN
 // =====================================
@@ -578,6 +598,11 @@ document.getElementById("verify").addEventListener(
     async () => {
 
         const pin = pinInput.value.trim().toUpperCase();
+
+        if (protectEnabled) {
+            toast("TV Protect Mode is enabled.");
+            return;
+        }
 
         if (!/^[0-9A-F]{6}$/.test(pin)) {
             toast("Enter the six-character hexadecimal PIN.");
@@ -606,6 +631,10 @@ document.getElementById("verify").addEventListener(
                 pin: pin
             });
 
+            if (protectEnabled) {
+                throw new Error("TV Protect Mode is enabled.");
+            }
+
             if (result.state !== "paired") {
                 throw new Error(
                     result.message || "PIN verification failed."
@@ -624,7 +653,6 @@ document.getElementById("verify").addEventListener(
 
             toast("TV paired successfully.");
 
-            // Connect only to the same selected IP.
             await connectRemoteSession(targetHost);
 
         } catch (error) {
@@ -634,14 +662,10 @@ document.getElementById("verify").addEventListener(
             connectionMessage.textContent =
                 error.message || "Could not connect remote.";
 
-            toast(
-                error.message || "Pairing or connection failed."
-            );
-
+            toast(error.message || "Pairing or connection failed.");
         }
     }
 );
-
 
 // =====================================
 // CANCEL PAIRING
@@ -666,7 +690,10 @@ document.getElementById("cancelPairing").addEventListener(
             pinPanel.hidden = true;
             pinInput.value = "";
 
-            setStatus("NOT CONNECTED");
+            setStatus(
+                protectEnabled ? "PROTECTED" : "NOT CONNECTED",
+                protectEnabled ? "#63edbd" : "#ffb86b"
+            );
 
             connectionMessage.textContent =
                 "Pairing cancelled. Select a TV to reconnect.";
@@ -674,15 +701,10 @@ document.getElementById("cancelPairing").addEventListener(
             toast("Pairing cancelled.");
 
         } catch (error) {
-
-            toast(
-                error.message || "Could not cancel pairing."
-            );
-
+            toast(error.message || "Could not cancel pairing.");
         }
     }
 );
-
 
 // =====================================
 // PIN INPUT FILTER
@@ -694,15 +716,18 @@ pinInput.addEventListener("input", () => {
         .toUpperCase()
         .replace(/[^0-9A-F]/g, "")
         .slice(0, 6);
-
 });
-
 
 // =====================================
 // SEND REMOTE KEY
 // =====================================
 
 async function sendRemoteKey(command) {
+
+    if (protectEnabled) {
+        toast("Protect Mode is ON. Remote commands blocked.");
+        return;
+    }
 
     if (!selectedTV || !paired || !remoteConnected) {
         toast("Connect your selected TV first.");
@@ -735,13 +760,9 @@ async function sendRemoteKey(command) {
         connectionMessage.textContent =
             "Remote connection lost. Reconnect to your selected TV.";
 
-        toast(
-            error.message || "Remote command failed."
-        );
-
+        toast(error.message || "Remote command failed.");
     }
 }
-
 
 // =====================================
 // REMOTE BUTTON EVENTS
@@ -750,13 +771,10 @@ async function sendRemoteKey(command) {
 document.querySelectorAll("[data-cmd]").forEach(button => {
 
     button.addEventListener("click", async () => {
-
         await sendRemoteKey(button.dataset.cmd);
-
     });
 
 });
-
 
 // =====================================
 // QUICK APP LAUNCH
@@ -772,6 +790,11 @@ const APP_NAMES = {
 document.querySelectorAll("[data-app]").forEach(button => {
 
     button.addEventListener("click", async () => {
+
+        if (protectEnabled) {
+            toast("Protect Mode is ON. App launch blocked.");
+            return;
+        }
 
         if (!selectedTV || !paired || !remoteConnected) {
             toast("Connect your selected TV first.");
@@ -802,16 +825,193 @@ document.querySelectorAll("[data-app]").forEach(button => {
 
         } catch (error) {
 
-            toast(
-                error.message || "Could not open " + appName
-            );
-
+            toast(error.message || "Could not open " + appName);
         }
-
     });
-
 });
 
+// =====================================
+// TV PROTECT MODE UI
+// =====================================
+
+function updateProtectUI(enabled) {
+
+    protectEnabled = enabled;
+
+    protectToggle.classList.toggle("active", enabled);
+
+    protectToggle.setAttribute(
+        "aria-pressed",
+        String(enabled)
+    );
+
+    protectButtonText.textContent =
+        enabled ? "ON" : "OFF";
+
+    protectStatus.textContent =
+        enabled
+            ? "Protection is ACTIVE"
+            : "Protection is OFF";
+
+    protectNote.textContent =
+        enabled
+            ? "NSYNC remote commands are blocked."
+            : "Remote commands are allowed.";
+
+    // When enabled, update frontend connection state.
+    if (enabled) {
+
+        pairingStarted = false;
+        paired = false;
+        remoteConnected = false;
+
+        pinPanel.hidden = true;
+        pinInput.value = "";
+
+        setStatus("PROTECTED", "#63edbd");
+
+        connectionMessage.textContent =
+            "TV Protect Mode is ON. Remote operation is blocked.";
+
+        remoteDot.style.background = "#63edbd";
+        remoteDot.style.boxShadow =
+            "0 0 12px rgba(99,237,189,.7)";
+
+        if (discoveryRunning) {
+            stopTVDiscovery();
+        }
+
+    } else {
+
+        setStatus("NOT CONNECTED");
+
+        connectionMessage.textContent =
+            "Protection disabled. Connect to your selected TV.";
+
+        remoteDot.style.background = "#ffad5c";
+        remoteDot.style.boxShadow =
+            "0 0 10px rgba(255,173,92,.5)";
+    }
+
+    findTVButton.disabled =
+        enabled || connecting;
+
+    connectButton.disabled =
+        enabled || !selectedTV || connecting;
+
+    clearSelectionButton.disabled = enabled;
+
+    document.querySelectorAll("[data-cmd], [data-app]")
+        .forEach(button => {
+            button.classList.toggle(
+                "protected-control",
+                enabled
+            );
+        });
+}
+
+// =====================================
+// LOAD NATIVE PROTECT STATUS
+// =====================================
+
+async function loadProtectStatus() {
+
+    const plugin = getNativePlugin();
+
+    if (!plugin) {
+        protectStatus.textContent = "Native app unavailable";
+        return;
+    }
+
+    try {
+
+        const result = await plugin.getTvProtectStatus();
+
+        updateProtectUI(result.protected === true);
+
+    } catch (error) {
+
+        protectStatus.textContent = "Status unavailable";
+
+        console.error(
+            "Could not read Protect Mode status:",
+            error
+        );
+    }
+}
+
+// =====================================
+// PROTECT MODE BUTTON
+// =====================================
+
+protectToggle.addEventListener("click", async () => {
+
+    if (protectBusy) return;
+
+    const plugin = getNativePlugin();
+
+    if (!plugin) return;
+
+    protectBusy = true;
+    protectToggle.disabled = true;
+
+    const enable = !protectEnabled;
+
+    try {
+
+        if (enable) {
+
+            const result = await plugin.enableTvProtect();
+
+            if (!result || result.protected !== true) {
+                throw new Error("Protect Mode could not be enabled.");
+            }
+
+            updateProtectUI(true);
+
+            toast("TV Protect Mode enabled.");
+
+        } else {
+
+            const result = await plugin.disableTvProtect();
+
+            if (!result || result.protected !== false) {
+                throw new Error("Protect Mode could not be disabled.");
+            }
+
+            updateProtectUI(false);
+
+            toast("TV Protect Mode disabled. Reconnect to TV.");
+        }
+
+    } catch (error) {
+
+        toast(error.message || "Protect Mode action failed.");
+
+        await loadProtectStatus();
+
+    } finally {
+
+        protectBusy = false;
+        protectToggle.disabled = false;
+    }
+});
+
+// =====================================
+// NATIVE PROTECT STATUS CHANGE LISTENER
+// =====================================
+
+if (NativeRemote) {
+
+    NativeRemote.addListener(
+        "tvProtectChanged",
+        event => {
+            updateProtectUI(event.protected === true);
+        }
+    ).catch(error => {
+        console.warn("Protect listener:", error);
+    });
+}
 
 // =====================================
 // PAGE EXIT
@@ -825,10 +1025,9 @@ window.addEventListener("pagehide", () => {
 
 });
 
-
 // =====================================
 // INITIAL UI
 // =====================================
 
 updateSelectedTVUI();
-setStatus("NOT CONNECTED");
+loadProtectStatus();
