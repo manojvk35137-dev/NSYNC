@@ -55,7 +55,20 @@ jobs:
         run: |
           mkdir -p android/app/src/main/java/com/nsync/app
           cp /tmp/nsync-native/*.kt android/app/src/main/java/com/nsync/app/
-          cp /tmp/nsync-native/AndroidManifest.xml android/app/src/main/AndroidManifest.xml
+
+          python3 - <<'PY'
+          from pathlib import Path
+
+          manifest = Path("android/app/src/main/AndroidManifest.xml")
+          content = manifest.read_text(encoding="utf-8-sig")
+
+          declaration = content.find("<?xml")
+          if declaration < 0:
+              raise SystemExit("XML declaration not found")
+
+          content = content[declaration:].lstrip()
+          manifest.write_text(content, encoding="utf-8")
+          PY
 
       - name: Add certificate dependencies
         run: |
