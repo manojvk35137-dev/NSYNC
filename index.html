@@ -1,419 +1,106 @@
 
-* {
-  box-sizing: border-box;
-}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#080d1b">
+    <title>NSYNC Universal Remote</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
 
-html,
-body {
-  width: 100%;
-  height: 100%;
-  margin: 0;
-  padding: 0;
-  overflow: hidden !important;
-  overscroll-behavior: none;
-  background: #070b18;
-  color: #f5f7ff;
-  font-family: Arial, sans-serif;
-}
+<main class="app">
 
-body {
-  position: fixed;
-  inset: 0;
-}
+    <header>
+        <div class="brand">
+            <span class="logo">N</span>
+            <div>
+                <b>NSYNC</b>
+                <small>UNIVERSAL REMOTE</small>
+            </div>
+        </div>
+        <span class="status" id="status">NOT CONNECTED</span>
+    </header>
 
-button,
-input {
-  font-family: inherit;
-  -webkit-tap-highlight-color: transparent;
-}
+    <section class="connect panel">
+        <h1>Connect your TV</h1>
+        <p>Connect your phone and TV to the same Wi-Fi.</p>
 
-button {
-  cursor: pointer;
-  touch-action: manipulation;
-  transition: transform .16s ease, filter .16s ease;
-}
+        <label for="ip">TV IP Address</label>
 
-button:active {
-  transform: scale(.94);
-  filter: brightness(1.2);
-}
+        <div class="connect-row">
+            <input id="ip"
+                   placeholder="192.168.1.25"
+                   inputmode="decimal">
+            <button id="connect">Connect</button>
+        </div>
 
-.app {
-  width: 100%;
-  max-width: 520px;
-  height: 100vh;
-  height: 100dvh;
-  margin: auto;
-  padding: max(12px, env(safe-area-inset-top)) 17px
-           max(10px, env(safe-area-inset-bottom));
-  overflow: hidden;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  gap: 8px;
-  background:
-    radial-gradient(ellipse at 80% 0%, #263d83 0%, transparent 42%),
-    radial-gradient(ellipse at 0% 100%, #17275a 0%, transparent 40%),
-    #080d1b;
-}
+        <p id="connectionMessage">Ready to connect</p>
+    </section>
 
-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin: 0 2px;
-  flex-shrink: 0;
-}
+    <section class="panel" id="pinPanel" hidden>
+        <h2>Pair your Google TV</h2>
+        <p>Enter the six-character hexadecimal PIN displayed on your TV.</p>
 
-.brand {
-  display: flex;
-  align-items: center;
-  gap: 11px;
-}
+        <input
+            id="pin"
+            type="text"
+            maxlength="6"
+            placeholder="ABC123"
+            autocomplete="one-time-code"
+        >
 
-.logo {
-  width: 43px;
-  height: 43px;
-  border-radius: 15px;
-  background: linear-gradient(135deg, #36d5ff, #7657ff);
-  display: grid;
-  place-items: center;
-  font-size: 24px;
-  font-weight: 900;
-  box-shadow: 0 5px 24px #526bff55;
-}
+        <button id="verify">Verify PIN</button>
+        <button id="cancelPairing">Cancel</button>
+    </section>
 
-.brand b {
-  display: block;
-  letter-spacing: 2px;
-  font-size: 17px;
-}
+    <section class="panel remote">
 
-.brand small {
-  display: block;
-  color: #8793b7;
-  font-size: 9px;
-  letter-spacing: 1.7px;
-  margin-top: 3px;
-}
+        <div class="remote-top">
+            <span>REMOTE CONTROL</span>
+            <span class="dot"></span>
+        </div>
 
-.status {
-  font-size: 9px;
-  letter-spacing: 1px;
-  color: #ffbd78;
-  border: 1px solid #654b36;
-  background: #33251b55;
-  padding: 8px 10px;
-  border-radius: 20px;
-}
+        <div class="power-row">
+            <button class="round power" data-cmd="Power">⏻</button>
+            <button class="round" data-cmd="Home">⌂</button>
+            <button class="round" data-cmd="Back">↶</button>
+        </div>
 
-.panel {
-  background: linear-gradient(
-    145deg,
-    rgba(35, 49, 91, .88),
-    rgba(12, 19, 41, .94)
-  );
-  border: 1px solid rgba(116, 145, 219, .22);
-  border-radius: 23px;
-  padding: 13px;
-  box-shadow:
-    0 18px 45px #0005,
-    inset 0 1px 0 #ffffff12;
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
-  flex-shrink: 0;
-  margin: 0;
-}
+        <div class="dpad">
+            <button class="up" data-cmd="Up">▲</button>
+            <button class="left" data-cmd="Left">◀</button>
+            <button class="ok" data-cmd="Select">OK</button>
+            <button class="right" data-cmd="Right">▶</button>
+            <button class="down" data-cmd="Down">▼</button>
+        </div>
 
-.connect h1 {
-  font-size: 19px;
-  margin: 0 0 5px;
-}
+        <div class="volume">
+            <button data-cmd="VolumeDown">−</button>
+            <span>VOLUME</span>
+            <button data-cmd="VolumeUp">+</button>
+        </div>
 
-.connect p,
-.hint {
-  color: #9ba8c9;
-  font-size: 11px;
-  line-height: 1.4;
-  margin: 5px 0;
-}
+        <div class="quick">
+            <button data-cmd="Rev">⏮</button>
+            <button data-cmd="Play">▶ / ❚❚</button>
+            <button data-cmd="Fwd">⏭</button>
+        </div>
 
-.connect label {
-  display: block;
-  color: #b9c5e4;
-  font-size: 10px;
-  margin: 10px 0 6px;
-}
+        <p class="foot">
+            NSYNC Google TV Remote
+        </p>
 
-.connect-row {
-  display: flex;
-  gap: 8px;
-}
+    </section>
 
-.connect-row input {
-  min-width: 0;
-  flex: 1;
-  background: #080f24;
-  border: 1px solid #35446e;
-  border-radius: 12px;
-  padding: 11px;
-  color: white;
-  outline: none;
-  font-size: 13px;
-}
+    <footer>NSYNC • SMART CONTROL</footer>
 
-.connect-row input:focus {
-  border-color: #36cfff;
-  box-shadow: 0 0 0 3px #36cfff18;
-}
+</main>
 
-.connect-row button {
-  background: linear-gradient(135deg, #32c8f5, #7558ff);
-  border: 0;
-  color: white;
-  font-weight: 700;
-  border-radius: 12px;
-  padding: 0 15px;
-  box-shadow: 0 5px 18px #5a6bff44;
-}
+<div class="toast" id="toast"></div>
 
-#connectionMessage {
-  margin-bottom: 0;
-}
+<script src="script.js"></script>
 
-.pin-panel[hidden] {
-  display: none !important;
-}
-
-.pin-panel h2 {
-  font-size: 17px;
-  margin: 0 0 7px;
-}
-
-.pin-panel input {
-  width: 100%;
-  padding: 12px;
-  margin: 8px 0;
-  border-radius: 12px;
-  border: 1px solid #35446e;
-  background: #080f24;
-  color: white;
-}
-
-.pin-panel button {
-  padding: 11px 14px;
-  margin-right: 6px;
-  border: 0;
-  border-radius: 11px;
-  color: white;
-  background: linear-gradient(135deg, #32c8f5, #7558ff);
-}
-
-.remote {
-  width: 100%;
-  flex: 1;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-around;
-  padding: 12px;
-}
-
-.remote-top {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  color: #aebce0;
-  font-size: 10px;
-  letter-spacing: 2px;
-}
-
-.dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: #68718e;
-  box-shadow: 0 0 12px currentColor;
-}
-
-.power-row {
-  display: flex;
-  justify-content: space-around;
-  margin: 8px 0;
-}
-
-.round {
-  width: 46px;
-  height: 46px;
-  border-radius: 50%;
-  border: 1px solid #465987;
-  background: linear-gradient(145deg, #1c2a50, #10182f);
-  color: #e8edff;
-  font-size: 21px;
-  box-shadow: 0 5px 15px #0004;
-}
-
-.power {
-  color: #ff727f;
-  border-color: #75445a;
-}
-
-.dpad {
-  width: min(230px, 58vw, 34vh);
-  height: min(230px, 58vw, 34vh);
-  aspect-ratio: 1;
-  margin: 0 auto;
-  display: grid;
-  grid-template: repeat(3, 1fr) / repeat(3, 1fr);
-  gap: 7px;
-  padding: 8px;
-  border-radius: 50%;
-  background: radial-gradient(circle, #293f79, #101a37 70%);
-  border: 1px solid #465b91;
-  box-shadow:
-    0 12px 35px #0005,
-    inset 0 0 24px #6e8dff18;
-}
-
-.dpad button {
-  border: 1px solid #344875;
-  background: linear-gradient(145deg, #263b6c, #17264a);
-  color: white;
-  border-radius: 15px;
-  font-size: 20px;
-  box-shadow: 0 4px 10px #0003;
-}
-
-.dpad .up {
-  grid-area: 1 / 2;
-}
-
-.dpad .left {
-  grid-area: 2 / 1;
-}
-
-.dpad .ok {
-  grid-area: 2 / 2;
-  background: linear-gradient(135deg, #2cc8f1, #7657ff);
-  border: 1px solid #8eafff;
-  font-weight: 800;
-  font-size: 14px;
-  box-shadow: 0 0 22px #5b77ff55;
-}
-
-.dpad .right {
-  grid-area: 2 / 3;
-}
-
-.dpad .down {
-  grid-area: 3 / 2;
-}
-
-.volume {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 22px;
-  margin: 8px 0;
-}
-
-.volume button,
-.quick button {
-  background: linear-gradient(145deg, #1d2b50, #101a37);
-  border: 1px solid #3d5180;
-  color: white;
-  border-radius: 14px;
-  min-width: 47px;
-  height: 41px;
-  font-size: 20px;
-  box-shadow: 0 5px 12px #0003;
-}
-
-.volume span {
-  font-size: 10px;
-  letter-spacing: 2px;
-  color: #aebce0;
-}
-
-.quick {
-  display: flex;
-  justify-content: center;
-  gap: 12px;
-}
-
-.quick button {
-  padding: 0 15px;
-  font-size: 13px;
-}
-
-.foot {
-  text-align: center;
-  color: #8390b3;
-  font-size: 10px;
-  line-height: 1.4;
-  margin: 5px 4px 0;
-}
-
-footer {
-  text-align: center;
-  color: #657293;
-  font-size: 9px;
-  letter-spacing: 3px;
-  flex-shrink: 0;
-}
-
-.toast {
-  position: fixed;
-  z-index: 9999;
-  left: 50%;
-  bottom: 20px;
-  transform: translate(-50%, 20px);
-  opacity: 0;
-  background: #26345c;
-  border: 1px solid #52669e;
-  color: white;
-  padding: 12px 18px;
-  border-radius: 14px;
-  font-size: 12px;
-  transition: .2s;
-  max-width: 90%;
-  text-align: center;
-  pointer-events: none;
-}
-
-.toast.show {
-  opacity: 1;
-  transform: translate(-50%, 0);
-}
-
-@media (max-height: 650px) {
-  .app {
-    gap: 5px;
-    padding-top: 7px;
-    padding-bottom: 7px;
-  }
-
-  .logo {
-    width: 36px;
-    height: 36px;
-  }
-
-  .panel {
-    padding: 9px;
-  }
-
-  .dpad {
-    width: min(190px, 52vw, 30vh);
-    height: min(190px, 52vw, 30vh);
-  }
-
-  .round {
-    width: 39px;
-    height: 39px;
-  }
-
-  .volume button,
-  .quick button {
-    height: 36px;
-  }
-}
+</body>
+</html>
