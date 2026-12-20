@@ -13,6 +13,8 @@ const connectionMessage = document.getElementById("connectionMessage");
 
 let pairingStarted = false;
 let paired = false;
+let remoteConnected = false;
+let currentTVIP = "";
 
 function toast(message) {
     toastEl.textContent = message;
@@ -43,9 +45,92 @@ function getNativePlugin() {
     return NativeRemote;
 }
 
+// ANDROID TV KEY CODES
+const KEY_CODES = {
+    up: 19,
+    down: 20,
+    left: 21,
+    right: 22,
+    center: 23,
+    ok: 23,
+    select: 23,
+
+    home: 3,
+    back: 4,
+
+    volumeup: 24,
+    "volume-up": 24,
+    volup: 24,
+
+    volumedown: 25,
+    "volume-down": 25,
+    voldown: 25,
+
+    power: 26,
+    mute: 164,
+
+    play: 85,
+    pause: 85,
+    playpause: 85,
+    "play-pause": 85,
+
+    stop: 86,
+    next: 87,
+    previous: 88
+};
+
+function normalizeCommand(command) {
+    return String(command || "")
+        .trim()
+        .toLowerCase()
+        .replaceAll("_", "-")
+        .replaceAll(" ", "");
+}
+
+function getKeyCode(command) {
+    const normalized = normalizeCommand(command);
+
+    if (KEY_CODES[normalized] !== undefined) {
+        return KEY_CODES[normalized];
+    }
+
+    return null;
+}
+
+// CONNECT REMOTE SESSION
+async function connectRemoteSession(ip) {
+    const plugin = getNativePlugin();
+
+    if (!plugin) {
+        throw new Error("Native remote plugin unavailable.");
+    }
+
+    setStatus("CONNECTING REMOTE...");
+
+    connectionMessage.textContent =
+        "Opening secure Google TV remote connection...";
+
+    const result = await plugin.connectRemote({
+        host: ip
+    });
+
+    if (!result || result.connected !== true) {
+        throw new Error("Remote connection was not confirmed.");
+    }
+
+    remoteConnected = true;
+    paired = true;
+
+    setStatus("CONNECTED", "#63edbd");
+
+    connectionMessage.textContent =
+        "NSYNC remote is connected to Google TV.";
+
+    toast("Remote connected successfully.");
+}
+
 // START GOOGLE TV PAIRING
 document.getElementById("connect").addEventListener("click", async () => {
-
     const ip = ipInput.value.trim();
 
     if (!validIp(ip)) {
@@ -54,16 +139,18 @@ document.getElementById("connect").addEventListener("click", async () => {
     }
 
     const plugin = getNativePlugin();
-
     if (!plugin) return;
 
     try {
+        currentTVIP = ip;
+
         setStatus("CONNECTING...");
         connectionMessage.textContent = "Connecting to Google TV...";
 
         pinPanel.hidden = true;
         pairingStarted = false;
         paired = false;
+        remoteConnected = false;
 
         const result = await plugin.startPairing({
             host: ip
@@ -96,9 +183,8 @@ document.getElementById("connect").addEventListener("click", async () => {
     }
 });
 
-// VERIFY TV PIN
+// VERIFY TV PIN AND CONNECT REMOTE
 document.getElementById("verify").addEventListener("click", async () => {
-
     const pin = pinInput.value.trim().toUpperCase();
 
     if (!/^[0-9A-F]{6}$/.test(pin)) {
@@ -112,7 +198,6 @@ document.getElementById("verify").addEventListener("click", async () => {
     }
 
     const plugin = getNativePlugin();
-
     if (!plugin) return;
 
     try {
@@ -123,40 +208,37 @@ document.getElementById("verify").addEventListener("click", async () => {
             pin: pin
         });
 
-        if (result.state === "paired") {
-            paired = true;
-            pairingStarted = false;
-
-            pinPanel.hidden = true;
-
-            setStatus("PAIRED", "#63edbd");
-
-            connectionMessage.textContent =
-                "Google TV pairing completed.";
-
-            toast("TV paired successfully.");
-
-        } else {
+        if (result.state !== "paired") {
             throw new Error(
                 result.message || "PIN verification failed"
             );
         }
 
+        pairingStarted = false;
+        pinPanel.hidden = true;
+        pinInput.value = "";
+
+        setStatus("PAIRED", "#63edbd");
+        connectionMessage.textContent =
+            "Pairing successful. Connecting remote...";
+
+        toast("TV paired successfully.");
+
+        await connectRemoteSession(currentTVIP);
+
     } catch (error) {
-        setStatus("PAIRING FAILED");
+        setStatus("CONNECTION FAILED");
 
         connectionMessage.textContent =
-            error.message || "PIN verification failed.";
+            error.message || "Could not connect remote.";
 
-        toast(error.message || "Incorrect PIN.");
+        toast(error.message || "Pairing or remote connection failed.");
     }
 });
 
 // CANCEL PAIRING
 document.getElementById("cancelPairing").addEventListener("click", async () => {
-
     const plugin = getNativePlugin();
-
     if (!plugin) return;
 
     try {
@@ -164,6 +246,7 @@ document.getElementById("cancelPairing").addEventListener("click", async () => {
 
         pairingStarted = false;
         paired = false;
+        remoteConnected = false;
 
         pinPanel.hidden = true;
         pinInput.value = "";
@@ -186,15 +269,46 @@ pinInput.addEventListener("input", () => {
         .slice(0, 6);
 });
 
+// SEND REMOTE KEY
+async function sendRemoteKey(command) {
+    if (!paired || !remoteConnected) {
+        toast("Connect your TV first.");
+        return;
+    }
+
+    const plugin = getNativePlugin();
+    if (!plugin) return;
+
+    const keyCode = getKeyCode(command);
+
+    if (keyCode === null) {
+        toast("Unknown remote command: " + command);
+        return;
+    }
+
+    try {
+        await plugin.sendKey({
+            keyCode: keyCode
+        });
+    } catch (error) {
+        remoteConnected = false;
+        setStatus("REMOTE DISCONNECTED");
+
+        toast(error.message || "Remote command failed.");
+    }
+}
+
 // REMOTE BUTTONS
 document.querySelectorAll("[data-cmd]").forEach(button => {
-    button.addEventListener("click", () => {
-
-        if (!paired) {
-            toast("Pair your TV first.");
-            return;
-        }
-
-        toast("Remote control session is not implemented yet.");
+    button.addEventListener("click", async () => {
+        const command = button.dataset.cmd;
+        await sendRemoteKey(command);
     });
+});
+
+// DISCONNECT ON PAGE EXIT
+window.addEventListener("pagehide", () => {
+    if (remoteConnected && NativeRemote) {
+        NativeRemote.disconnectRemote().catch(() => {});
+    }
 });
