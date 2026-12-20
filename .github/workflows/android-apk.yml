@@ -15,10 +15,10 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout repository
+      - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Setup Node.js
+      - name: Setup Node
         uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -30,19 +30,18 @@ jobs:
           java-version: 21
 
       - name: Install dependencies
-        run: npm install --legacy-peer-deps
+        run: npm install
 
       - name: Build web app
         run: npm run build
 
-      - name: Create Android project
+      - name: Generate Android project if missing
         run: |
-          if [ ! -d android ]; then
-            npx cap add android
+          if [ ! -f android/gradlew ]; then
+            echo "Android Gradle project is incomplete."
+            echo "A fresh scaffold is required."
+            exit 1
           fi
-
-      - name: Sync Android
-        run: npx cap sync android
 
       - name: Build APK
         run: |
