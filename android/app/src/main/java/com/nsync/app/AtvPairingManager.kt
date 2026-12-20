@@ -6,7 +6,6 @@ import java.io.Closeable
 internal interface AtvPairingTransport : Closeable {
     fun writeFrame(frame: ByteArray)
     fun readFrame(): ByteArray
-
     fun createPairingSecret(pin: String): ByteArray {
         error("Pairing secret is not implemented by this transport")
     }
@@ -90,19 +89,11 @@ internal class AtvPairingManager(
         return try {
             val secret = transport.createPairingSecret(pin)
 
-            val payload = AtvProtoWriter().apply {
-                writeBytes(1, secret)
-            }.toByteArray()
-
-            val message = AtvProtoWriter().apply {
-                writeInt(1, 2L)
-                writeInt(2, 200L)
-                writeMessage(40, payload)
-            }.toByteArray()
-
             state = AtvPairingState.WaitingForSecretAck
 
-            send(message)
+            send(
+                AtvRemoteMessages.pairingSecret(secret)
+            )
 
             validate(
                 receive(),
@@ -186,10 +177,10 @@ internal class AtvPairingManager(
         }
 
         return PairingResponse(
-            version,
-            status,
-            messageType,
-            supportsHexSix
+            version = version,
+            status = status,
+            messageType = messageType,
+            supportsHexSix = supportsHexSix
         )
     }
 
