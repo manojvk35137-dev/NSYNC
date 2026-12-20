@@ -59,11 +59,15 @@ jobs:
       - name: Sync Android
         run: npx cap sync android
 
+      - name: Check Android Manifest
+        run: |
+          xmllint --noout android/app/src/main/AndroidManifest.xml
+
       - name: Build APK
         run: |
           cd android
           chmod +x gradlew
-          ./gradlew assembleDebug
+          ./gradlew assembleDebug --stacktrace --info
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
