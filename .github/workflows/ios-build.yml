@@ -30,7 +30,6 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: npm
 
       # 3. Install dependencies
       - name: Install dependencies
@@ -43,14 +42,14 @@ jobs:
       # 5. Check Capacitor configuration
       - name: Check Capacitor configuration
         run: |
-          echo "Checking Capacitor configuration..."
-
           if [ ! -f capacitor.config.ts ] && \
              [ ! -f capacitor.config.json ] && \
              [ ! -f capacitor.config.js ]; then
             echo "ERROR: Capacitor configuration not found."
             exit 1
           fi
+
+          echo "Capacitor configuration found."
 
       # 6. Create iOS project if missing
       - name: Create iOS project
@@ -127,7 +126,7 @@ jobs:
           du -sh "$APP_PATH"
 
       # 13. Upload iOS artifact
-      - name: Upload iOS Build
+      - name: Upload iOS artifact
         uses: actions/upload-artifact@v4
         with:
           name: NSYNC-iOS-Simulator
