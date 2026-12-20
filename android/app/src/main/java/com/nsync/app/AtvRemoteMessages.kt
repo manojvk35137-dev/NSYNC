@@ -1,57 +1,116 @@
 
 package com.nsync.app
 
+/**
+ * Android TV / Google TV Remote Protocol v2
+ * Pairing protobuf message encoder.
+ */
 internal object AtvRemoteMessages {
 
-    private const val VERSION = 2L
+    private const val PROTOCOL_VERSION = 2L
     private const val STATUS_OK = 200L
 
-    private const val PAIRING_REQUEST = 10
-    private const val PAIRING_OPTION = 20
-    private const val PAIRING_CONFIGURATION = 30
-    private const val CONFIGURATION_ACK = 31
+    // PairingMessage fields
+    private const val FIELD_PAIRING_REQUEST = 10
+    private const val FIELD_PAIRING_OPTION = 20
+    private const val FIELD_PAIRING_CONFIGURATION = 30
+    private const val FIELD_CONFIGURATION_ACK = 31
 
-    private const val HEXADECIMAL = 3L
-    private const val SIX_DIGITS = 6L
-    private const val INPUT_ROLE = 1L
+    // PairingEncoding values
+    private const val ENCODING_HEXADECIMAL = 3L
+    private const val PIN_LENGTH = 6L
 
-    private fun wrap(field: Int, payload: ByteArray): ByteArray {
+    // RoleType
+    private const val ROLE_INPUT = 1L
+
+    private const val SERVICE_NAME = "androidtvremote"
+
+    /**
+     * Wraps a pairing payload inside PairingMessage.
+     */
+    private fun wrap(
+        fieldNumber: Int,
+        payload: ByteArray
+    ): ByteArray {
         val writer = AtvProtoWriter()
-        writer.writeInt(1, VERSION)
+
+        writer.writeInt(1, PROTOCOL_VERSION)
         writer.writeInt(2, STATUS_OK)
-        writer.writeMessage(field, payload)
+        writer.writeMessage(fieldNumber, payload)
+
         return writer.toByteArray()
     }
 
-    private fun encoding(): ByteArray {
+    /**
+     * Creates hexadecimal six-digit PIN encoding.
+     */
+    private fun createEncoding(): ByteArray {
         val writer = AtvProtoWriter()
-        writer.writeInt(1, HEXADECIMAL)
-        writer.writeInt(2, SIX_DIGITS)
+
+        writer.writeInt(1, ENCODING_HEXADECIMAL)
+        writer.writeInt(2, PIN_LENGTH)
+
         return writer.toByteArray()
     }
 
-    fun pairingRequest(clientName: String = "NSYNC"): ByteArray {
+    /**
+     * Initial pairing request.
+     */
+    fun pairingRequest(
+        clientName: String = "NSYNC"
+    ): ByteArray {
+        require(clientName.isNotBlank()) {
+            "Client name cannot be empty"
+        }
+
         val writer = AtvProtoWriter()
-        writer.writeString(1, "androidtvremote")
+
+        writer.writeString(1, SERVICE_NAME)
         writer.writeString(2, clientName)
-        return wrap(PAIRING_REQUEST, writer.toByteArray())
+
+        return wrap(
+            FIELD_PAIRING_REQUEST,
+            writer.toByteArray()
+        )
     }
 
+    /**
+     * Advertises supported input encoding and preferred role.
+     */
     fun pairingOption(): ByteArray {
         val writer = AtvProtoWriter()
-        writer.writeMessage(1, encoding())
-        writer.writeInt(3, INPUT_ROLE)
-        return wrap(PAIRING_OPTION, writer.toByteArray())
+
+        writer.writeMessage(1, createEncoding())
+        writer.writeInt(3, ROLE_INPUT)
+
+        return wrap(
+            FIELD_PAIRING_OPTION,
+            writer.toByteArray()
+        )
     }
 
+    /**
+     * Selects the agreed pairing configuration.
+     */
     fun pairingConfiguration(): ByteArray {
         val writer = AtvProtoWriter()
-        writer.writeMessage(1, encoding())
-        writer.writeInt(2, INPUT_ROLE)
-        return wrap(PAIRING_CONFIGURATION, writer.toByteArray())
+
+        writer.writeMessage(1, createEncoding())
+        writer.writeInt(2, ROLE_INPUT)
+
+        return wrap(
+            FIELD_PAIRING_CONFIGURATION,
+            writer.toByteArray()
+        )
     }
 
+    /**
+     * Empty configuration acknowledgement message.
+     */
     fun configurationAck(): ByteArray {
-        return wrap(CONFIGURATION_ACK, ByteArray(0))
+        return wrap(
+            FIELD_CONFIGURATION_ACK,
+            ByteArray(0)
+        )
     }
 }
