@@ -17,7 +17,8 @@ internal class AtvRemoteControlSession(
 
         private const val REQUESTED_FEATURES =
             AtvRemoteControlMessages.FEATURE_PING or
-            AtvRemoteControlMessages.FEATURE_KEY
+            AtvRemoteControlMessages.FEATURE_KEY or
+            AtvRemoteControlMessages.FEATURE_APP_LINK
     }
 
     private val running = AtomicBoolean(false)
@@ -32,22 +33,27 @@ internal class AtvRemoteControlSession(
     private var readerThread: Thread? = null
 
     fun start() {
-        check(!running.get()) { "Session already started" }
+        check(!running.get()) {
+            "Session already started"
+        }
 
         connection.connect()
 
         try {
             val configureMessage = readMessage()
+
             check(configureMessage.first == FIELD_CONFIGURE) {
                 "Expected TV Configure message"
             }
 
             val offeredFeatures = readFeatures(configureMessage.second)
 
-            val selectedFeatures = offeredFeatures and REQUESTED_FEATURES
+            val selectedFeatures =
+                offeredFeatures and REQUESTED_FEATURES
 
             check(
-                selectedFeatures and AtvRemoteControlMessages.FEATURE_KEY != 0L
+                selectedFeatures and
+                    AtvRemoteControlMessages.FEATURE_KEY != 0L
             ) {
                 "TV does not support remote key control"
             }
@@ -70,7 +76,9 @@ internal class AtvRemoteControlSession(
             }
 
             send(
-                AtvRemoteControlMessages.setActive(selectedFeatures)
+                AtvRemoteControlMessages.setActive(
+                    selectedFeatures
+                )
             )
 
             active = true
@@ -102,7 +110,9 @@ internal class AtvRemoteControlSession(
             "Key control is not available"
         }
 
-        send(AtvRemoteControlMessages.keyPress(keyCode))
+        send(
+            AtvRemoteControlMessages.keyPress(keyCode)
+        )
     }
 
     fun sendKeyDown(keyCode: Int) {
@@ -110,7 +120,16 @@ internal class AtvRemoteControlSession(
             "Remote session is not active"
         }
 
-        send(AtvRemoteControlMessages.keyDown(keyCode))
+        check(
+            negotiatedFeatures and
+                AtvRemoteControlMessages.FEATURE_KEY != 0L
+        ) {
+            "Key control is not available"
+        }
+
+        send(
+            AtvRemoteControlMessages.keyDown(keyCode)
+        )
     }
 
     fun sendKeyUp(keyCode: Int) {
@@ -118,7 +137,38 @@ internal class AtvRemoteControlSession(
             "Remote session is not active"
         }
 
-        send(AtvRemoteControlMessages.keyUp(keyCode))
+        check(
+            negotiatedFeatures and
+                AtvRemoteControlMessages.FEATURE_KEY != 0L
+        ) {
+            "Key control is not available"
+        }
+
+        send(
+            AtvRemoteControlMessages.keyUp(keyCode)
+        )
+    }
+
+    // LAUNCH APP ON ANDROID TV
+    fun launchApp(appLink: String) {
+        check(active && running.get()) {
+            "Connect to TV first"
+        }
+
+        check(
+            negotiatedFeatures and
+                AtvRemoteControlMessages.FEATURE_APP_LINK != 0L
+        ) {
+            "TV does not support app launching"
+        }
+
+        require(appLink.isNotBlank()) {
+            "App link cannot be empty"
+        }
+
+        send(
+            AtvRemoteControlMessages.launchApp(appLink)
+        )
     }
 
     private fun send(message: ByteArray) {
@@ -204,7 +254,9 @@ internal class AtvRemoteControlSession(
                         val value = readPingValue(message.second)
 
                         send(
-                            AtvRemoteControlMessages.pingResponse(value)
+                            AtvRemoteControlMessages.pingResponse(
+                                value
+                            )
                         )
                     }
 
