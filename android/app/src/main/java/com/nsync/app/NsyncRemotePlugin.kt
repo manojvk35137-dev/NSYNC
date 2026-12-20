@@ -1,7 +1,6 @@
 
 package com.nsync.app
 
-import android.content.Intent
 import com.getcapacitor.Plugin
 import com.getcapacitor.PluginCall
 import com.getcapacitor.PluginMethod
@@ -57,6 +56,7 @@ class NsyncRemotePlugin : Plugin() {
         call.resolve()
     }
 
+    // STOP DISCOVERY
     @PluginMethod
     fun stopDiscovery(call: PluginCall) {
         discoveryManager?.stopDiscovery()
@@ -307,62 +307,43 @@ class NsyncRemotePlugin : Plugin() {
         }
     }
 
-    // OPEN TV APPS
+    // OPEN APPS ON ANDROID TV
     @PluginMethod
     fun launchApp(call: PluginCall) {
+        val app = call.getString("app")
+            ?.lowercase()
+            ?.trim()
 
-        val app = call.getString("app")?.lowercase()
+        val appLinks = mapOf(
+            "youtube" to "com.google.android.youtube.tv",
+            "netflix" to "com.netflix.ninja",
+            "hotstar" to "in.startv.hotstar",
+            "vlc" to "org.videolan.vlc"
+        )
 
-        val packages = when (app) {
+        val appLink = appLinks[app]
 
-            "youtube" -> listOf(
-                "com.google.android.youtube.tv",
-                "com.google.android.youtube"
-            )
-
-            "netflix" -> listOf(
-                "com.netflix.ninja"
-            )
-
-            "hotstar" -> listOf(
-                "in.startv.hotstar",
-                "in.jiohotstar.tv"
-            )
-
-            "vlc" -> listOf(
-                "org.videolan.vlc"
-            )
-
-            else -> {
-                call.reject("Unknown app")
-                return
-            }
-        }
-
-        val launchIntent = packages.firstNotNullOfOrNull {
-            packageName ->
-            context.packageManager
-                .getLaunchIntentForPackage(packageName)
-        }
-
-        if (launchIntent == null) {
-            call.reject(
-                "App not installed or not visible on this device"
-            )
+        if (appLink == null) {
+            call.reject("Unknown app")
             return
         }
 
-        launchIntent.addFlags(
-            Intent.FLAG_ACTIVITY_NEW_TASK
-        )
-
         try {
-            context.startActivity(launchIntent)
-            call.resolve()
+            val session = remoteSession
+                ?: throw IllegalStateException("Connect to TV first")
+
+            session.launchApp(appLink)
+
+            val result = JSObject()
+            result.put("success", true)
+            result.put("requestSent", true)
+            result.put("app", app)
+
+            call.resolve(result)
 
         } catch (error: Exception) {
             call.reject(
-                error.message ?: "Could not launch app"
+                error.message ?: "Could not send TV app launch request"
             )
         }
     }
@@ -386,32 +367,15 @@ class NsyncRemotePlugin : Plugin() {
     // PAIRING STATE
     private fun stateName(state: AtvPairingState): String {
         return when (state) {
-            is AtvPairingState.Idle ->
-                "idle"
-
-            is AtvPairingState.Connecting ->
-                "connecting"
-
-            is AtvPairingState.WaitingForRequestAck ->
-                "waiting_request_ack"
-
-            is AtvPairingState.WaitingForOption ->
-                "waiting_option"
-
-            is AtvPairingState.WaitingForConfigurationAck ->
-                "waiting_configuration_ack"
-
-            is AtvPairingState.AwaitingPin ->
-                "awaiting_pin"
-
-            is AtvPairingState.WaitingForSecretAck ->
-                "waiting_secret_ack"
-
-            is AtvPairingState.Paired ->
-                "paired"
-
-            is AtvPairingState.Failed ->
-                "failed"
+            is AtvPairingState.Idle -> "idle"
+            is AtvPairingState.Connecting -> "connecting"
+            is AtvPairingState.WaitingForRequestAck -> "waiting_request_ack"
+            is AtvPairingState.WaitingForOption -> "waiting_option"
+            is AtvPairingState.WaitingForConfigurationAck -> "waiting_configuration_ack"
+            is AtvPairingState.AwaitingPin -> "awaiting_pin"
+            is AtvPairingState.WaitingForSecretAck -> "waiting_secret_ack"
+            is AtvPairingState.Paired -> "paired"
+            is AtvPairingState.Failed -> "failed"
         }
     }
 
