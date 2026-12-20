@@ -35,30 +35,26 @@ jobs:
       - name: Build web app
         run: npm run build
 
-      - name: Generate Android project
-        shell: bash
+      - name: Save NSYNC native files
         run: |
-          if [ ! -f android/gradlew ]; then
-            mkdir -p /tmp/nsync-native
+          mkdir -p /tmp/nsync-native
+          cp android/app/src/main/AndroidManifest.xml /tmp/nsync-native/
+          cp android/app/src/main/java/com/nsync/app/*.kt /tmp/nsync-native/
 
-            cp android/app/src/main/AndroidManifest.xml \
-              /tmp/nsync-native/AndroidManifest.xml
+      - name: Generate Android project
+        run: |
+          rm -rf android
+          npx cap add android
 
-            cp android/app/src/main/java/com/nsync/app/*.kt \
-              /tmp/nsync-native/
+      - name: Restore NSYNC native files
+        run: |
+          mkdir -p android/app/src/main/java/com/nsync/app
+          cp /tmp/nsync-native/*.kt android/app/src/main/java/com/nsync/app/
+          cp /tmp/nsync-native/AndroidManifest.xml android/app/src/main/AndroidManifest.xml
 
-            rm -rf android
-
-            npx cap add android
-
-            mkdir -p android/app/src/main/java/com/nsync/app
-
-            cp /tmp/nsync-native/*.kt \
-              android/app/src/main/java/com/nsync/app/
-
-            cp /tmp/nsync-native/AndroidManifest.xml \
-              android/app/src/main/AndroidManifest.xml
-          fi
+      - name: Add certificate dependencies
+        run: |
+          sed -i '/^dependencies {/a\    implementation "org.bouncycastle:bcprov-jdk18on:1.80"\n    implementation "org.bouncycastle:bcpkix-jdk18on:1.80"' android/app/build.gradle
 
       - name: Sync Android
         run: npx cap sync android
