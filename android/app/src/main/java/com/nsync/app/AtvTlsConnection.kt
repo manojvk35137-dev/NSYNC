@@ -130,10 +130,22 @@ internal class AtvTlsConnection(
             ?: error("TV certificate is not available")
     }
 
+    /**
+     * Returns the TV certificate captured during pairing.
+     * Call this after successful pairing and before close().
+     */
+    fun pairedCertificate(): X509Certificate {
+        check(tvCertificate != null) {
+            "TV certificate is not available"
+        }
+
+        return serverCertificate()
+    }
+
     override fun createPairingSecret(pin: String): ByteArray {
         return AtvPairingSecret.create(
             clientCertificate = identity.certificate,
-            serverCertificate = serverCertificate(),
+            serverCertificate = pairedCertificate(),
             pin = pin
         )
     }
