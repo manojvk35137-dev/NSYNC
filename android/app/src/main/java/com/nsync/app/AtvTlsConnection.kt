@@ -130,6 +130,14 @@ internal class AtvTlsConnection(
             ?: error("TV certificate is not available")
     }
 
+    override fun createPairingSecret(pin: String): ByteArray {
+        return AtvPairingSecret.create(
+            clientCertificate = identity.certificate,
+            serverCertificate = serverCertificate(),
+            pin = pin
+        )
+    }
+
     @Synchronized
     override fun writeFrame(frame: ByteArray) {
         check(isConnected()) {
