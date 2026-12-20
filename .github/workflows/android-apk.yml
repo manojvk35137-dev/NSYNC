@@ -18,7 +18,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Setup Node
+      - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -30,18 +30,38 @@ jobs:
           java-version: 21
 
       - name: Install dependencies
-        run: npm install
+        run: npm install --legacy-peer-deps
 
       - name: Build web app
         run: npm run build
 
-      - name: Generate Android project if missing
+      - name: Generate Android project
+        shell: bash
         run: |
           if [ ! -f android/gradlew ]; then
-            echo "Android Gradle project is incomplete."
-            echo "A fresh scaffold is required."
-            exit 1
+            mkdir -p /tmp/nsync-native
+
+            cp android/app/src/main/AndroidManifest.xml \
+              /tmp/nsync-native/AndroidManifest.xml
+
+            cp android/app/src/main/java/com/nsync/app/*.kt \
+              /tmp/nsync-native/
+
+            rm -rf android
+
+            npx cap add android
+
+            mkdir -p android/app/src/main/java/com/nsync/app
+
+            cp /tmp/nsync-native/*.kt \
+              android/app/src/main/java/com/nsync/app/
+
+            cp /tmp/nsync-native/AndroidManifest.xml \
+              android/app/src/main/AndroidManifest.xml
           fi
+
+      - name: Sync Android
+        run: npx cap sync android
 
       - name: Build APK
         run: |
