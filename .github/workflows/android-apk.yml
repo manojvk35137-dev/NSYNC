@@ -58,25 +58,51 @@ jobs:
 
           python3 - <<'PY'
           from pathlib import Path
+
           p = Path("android/app/src/main/AndroidManifest.xml")
           s = p.read_text(encoding="utf-8-sig")
           i = s.find("<?xml")
+
           if i < 0:
               raise SystemExit("XML declaration not found")
+
           p.write_text(s[i:].lstrip(), encoding="utf-8")
           PY
 
-      - name: Add NSYNC Logo
-        run: |
-          mkdir -p android/app/src/main/res/drawable-nodpi
-          cp nsync_logo.png android/app/src/main/res/drawable-nodpi/nsync_logo.png
-
       - name: Set NSYNC App Icon
         run: |
-          sed -i 's|android:icon="@mipmap/ic_launcher"|android:icon="@drawable/nsync_logo"|' android/app/src/main/AndroidManifest.xml
+          find . -maxdepth 3 -type f -iname "*.png"
 
-      - name: Add certificate dependencies
+          if [ -f "nsync_logo.png" ]; then
+            mkdir -p android/app/src/main/res/drawable-nodpi
+            cp nsync_logo.png android/app/src/main/res/drawable-nodpi/nsync_logo.png
+            sed -i 's|android:icon="@mipmap/ic_launcher"|android:icon="@drawable/nsync_logo"|' android/app/src/main/AndroidManifest.xml
+          else
+            echo "Logo file nsync_logo.png not found; keeping default launcher icon."
+          fi
+
+      - name: Configure Android Gradle
         run: |
+          python3 - <<'PY'
+          from pathlib import Path
+
+          p = Path("android/app/build.gradle")
+          s = p.read_text()
+
+          packaging = '''
+              packaging {
+                  resources {
+                      excludes += ["META-INF/versions/9/OSGI-INF/MANIFEST.MF"]
+                  }
+              }
+          '''
+
+          if "META-INF/versions/9/OSGI-INF/MANIFEST.MF" not in s:
+              s = s.replace("android {", "android {" + packaging, 1)
+
+          p.write_text(s)
+          PY
+
           sed -i '/^dependencies {/a\    implementation "org.bouncycastle:bcprov-jdk18on:1.80"\n    implementation "org.bouncycastle:bcpkix-jdk18on:1.80"' android/app/build.gradle
 
       - name: Sync Android
