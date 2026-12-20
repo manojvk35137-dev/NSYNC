@@ -2,14 +2,17 @@
 package com.nsync.app
 
 import android.content.Context
-import java.io.Closeable
 import java.io.DataInputStream
 import java.io.DataOutputStream
 import java.net.InetSocketAddress
 import java.security.KeyStore
+import java.security.SecureRandom
+import java.security.cert.CertificateException
+import java.security.cert.X509Certificate
 import javax.net.ssl.KeyManagerFactory
 import javax.net.ssl.SSLContext
 import javax.net.ssl.SSLSocket
+import javax.net.ssl.X509TrustManager
 
 internal class AtvTlsConnection(
     context: Context,
@@ -21,7 +24,37 @@ internal class AtvTlsConnection(
     private var input: DataInputStream? = null
     private var output: DataOutputStream? = null
 
+    @Volatile
+    private var tvCertificate: X509Certificate? = null
+
     private val identity = AtvCertificate(context).loadOrCreate()
+
+    private val pairingTrustManager = object : X509TrustManager {
+
+        override fun checkClientTrusted(
+            chain: Array<out X509Certificate>,
+            authType: String
+        ) {
+            throw CertificateException(
+                "Client certificate validation is not used here"
+            )
+        }
+
+        override fun checkServerTrusted(
+            chain: Array<out X509Certificate>,
+            authType: String
+        ) {
+            require(chain.isNotEmpty()) {
+                "TV certificate is missing"
+            }
+
+            tvCertificate = chain[0]
+        }
+
+        override fun getAcceptedIssuers(): Array<X509Certificate> {
+            return emptyArray()
+        }
+    }
 
     @Synchronized
     fun connect() {
@@ -33,8 +66,8 @@ internal class AtvTlsConnection(
             "TV address is missing"
         }
 
-        require(port in 1..65535) {
-            "Invalid TV port"
+        require(port == 6467) {
+            "Pairing connection must use port 6467"
         }
 
         val keyStore = KeyStore.getInstance("PKCS12")
@@ -57,8 +90,8 @@ internal class AtvTlsConnection(
 
         sslContext.init(
             keyManagerFactory.keyManagers,
-            null,
-            java.security.SecureRandom()
+            arrayOf(pairingTrustManager),
+            SecureRandom()
         )
 
         val sslSocket = sslContext.socketFactory
@@ -73,9 +106,12 @@ internal class AtvTlsConnection(
             sslSocket.soTimeout = 10000
             sslSocket.startHandshake()
 
+            check(tvCertificate != null) {
+                "TV certificate was not received"
+            }
+
             input = DataInputStream(sslSocket.inputStream)
             output = DataOutputStream(sslSocket.outputStream)
-
             socket = sslSocket
 
         } catch (error: Exception) {
@@ -84,8 +120,14 @@ internal class AtvTlsConnection(
             } catch (_: Exception) {
             }
 
+            tvCertificate = null
             throw error
         }
+    }
+
+    fun serverCertificate(): X509Certificate {
+        return tvCertificate
+            ?: error("TV certificate is not available")
     }
 
     @Synchronized
@@ -131,6 +173,7 @@ internal class AtvTlsConnection(
             socket = null
             input = null
             output = null
+            tvCertificate = null
         }
     }
 }
