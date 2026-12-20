@@ -119,33 +119,74 @@
 
         <div class="remote-top">
             <span>REMOTE CONTROL</span>
-            <span class="dot"></span>
+            <span class="dot" id="remoteDot"></span>
         </div>
 
+        <!-- TV PROTECT MODE -->
+        <div class="protect-panel">
+
+            <div class="protect-info">
+                <span class="protect-icon">🛡</span>
+
+                <div>
+                    <strong>TV PROTECT MODE</strong>
+                    <small id="protectStatus">Checking protection...</small>
+                </div>
+            </div>
+
+            <button
+                id="protectToggle"
+                class="protect-toggle"
+                type="button"
+                aria-pressed="false">
+
+                <span class="toggle-circle"></span>
+                <span id="protectButtonText">OFF</span>
+
+            </button>
+
+        </div>
+
+        <p class="protect-note" id="protectNote">
+            Checking native protection status...
+        </p>
+
+        <!-- POWER / HOME / BACK -->
         <div class="power-row">
+
             <button class="round power" data-cmd="Power" type="button">⏻</button>
             <button class="round" data-cmd="Home" type="button">⌂</button>
             <button class="round" data-cmd="Back" type="button">↶</button>
+
         </div>
 
+        <!-- DIRECTION PAD -->
         <div class="dpad">
+
             <button class="up" data-cmd="Up" type="button">▲</button>
             <button class="left" data-cmd="Left" type="button">◀</button>
             <button class="ok" data-cmd="Select" type="button">OK</button>
             <button class="right" data-cmd="Right" type="button">▶</button>
             <button class="down" data-cmd="Down" type="button">▼</button>
+
         </div>
 
+        <!-- VOLUME -->
         <div class="volume">
+
             <button data-cmd="VolumeDown" type="button">−</button>
             <span>VOLUME</span>
             <button data-cmd="VolumeUp" type="button">+</button>
+
         </div>
 
+        <!-- MEDIA -->
         <div class="quick">
+
             <button data-cmd="Rev" type="button">⏮</button>
             <button data-cmd="Play" type="button">▶ / ❚❚</button>
             <button data-cmd="Fwd" type="button">⏭</button>
+
         </div>
 
         <p class="foot">NSYNC Google TV Remote</p>
@@ -154,6 +195,7 @@
 
     <footer>
         NSYNC • SMART CONTROL
+
         <div class="creator-credit">
             Created by <strong>Nidhin</strong>
         </div>
