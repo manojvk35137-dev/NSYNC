@@ -10,45 +10,97 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: nsync-ios-build-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build-ios:
+    name: Build NSYNC for iOS Simulator
     runs-on: macos-15
+    timeout-minutes: 45
 
     steps:
+      # 1. Checkout repository
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      # 2. Set up Node.js
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
           node-version: 22
+          cache: npm
 
+      # 3. Install dependencies
       - name: Install dependencies
         run: npm install --legacy-peer-deps
 
+      # 4. Build web application
       - name: Build NSYNC
         run: npm run build
 
-      - name: Create iOS project
+      # 5. Check Capacitor configuration
+      - name: Check Capacitor configuration
         run: |
-          if [ ! -f ios/App/Podfile ]; then
-            npx cap add ios
+          echo "Checking Capacitor configuration..."
+
+          if [ ! -f capacitor.config.ts ] && \
+             [ ! -f capacitor.config.json ] && \
+             [ ! -f capacitor.config.js ]; then
+            echo "ERROR: Capacitor configuration not found."
+            exit 1
           fi
 
+      # 6. Create iOS project if missing
+      - name: Create iOS project
+        run: |
+          if [ ! -d ios/App ]; then
+            echo "Creating iOS project..."
+            npx cap add ios
+          else
+            echo "iOS project already exists."
+          fi
+
+      # 7. Set iOS deployment target
       - name: Set iOS Deployment Target
         run: |
-          ruby -e 'p="ios/App/Podfile"; s=File.read(p); if s.match?(/^platform :ios/); s.sub!(/^platform :ios.*$/, "platform :ios, '\''15.0'\''"); else; s="platform :ios, '\''15.0'\''\n"+s; end; File.write(p,s)'
+          ruby -e '
+            p = "ios/App/Podfile"
+            s = File.read(p)
 
-          perl -pi -e 's/IPHONEOS_DEPLOYMENT_TARGET = [0-9.]+;/IPHONEOS_DEPLOYMENT_TARGET = 15.0;/g' ios/App/App.xcodeproj/project.pbxproj
+            if s.match?(/^platform :ios/)
+              s.sub!(/^platform :ios.*$/, "platform :ios, '\''15.0'\''")
+            else
+              s = "platform :ios, '\''15.0'\''\n" + s
+            end
 
+            File.write(p, s)
+          '
+
+          if [ -f ios/App/App.xcodeproj/project.pbxproj ]; then
+            perl -pi -e \
+              's/IPHONEOS_DEPLOYMENT_TARGET = [0-9.]+;/IPHONEOS_DEPLOYMENT_TARGET = 15.0;/g' \
+              ios/App/App.xcodeproj/project.pbxproj
+          fi
+
+      # 8. Sync Capacitor
       - name: Sync Capacitor
         run: npx cap sync ios
 
+      # 9. Install CocoaPods
       - name: Install iOS Pods
         run: |
           cd ios/App
           pod install --repo-update
 
+      # 10. Check Xcode project
+      - name: Check Xcode project
+        run: |
+          xcodebuild -list \
+            -workspace ios/App/App.xcworkspace
+
+      # 11. Build iOS Simulator app
       - name: Build iOS App
         run: |
           xcodebuild \
@@ -61,9 +113,24 @@ jobs:
             CODE_SIGNING_ALLOWED=NO \
             build
 
+      # 12. Verify build output
+      - name: Verify iOS Build
+        run: |
+          APP_PATH="build/ios/Build/Products/Debug-iphonesimulator/App.app"
+
+          if [ ! -d "$APP_PATH" ]; then
+            echo "ERROR: iOS App.app was not generated."
+            exit 1
+          fi
+
+          echo "NSYNC iOS Simulator build successful."
+          du -sh "$APP_PATH"
+
+      # 13. Upload iOS artifact
       - name: Upload iOS Build
         uses: actions/upload-artifact@v4
         with:
-          name: nsync-ios-simulator-build
+          name: NSYNC-iOS-Simulator
           path: build/ios/Build/Products/Debug-iphonesimulator/App.app
           if-no-files-found: error
+          retention-days: 14
