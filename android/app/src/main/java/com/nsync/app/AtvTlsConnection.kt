@@ -3,6 +3,8 @@ package com.nsync.app
 
 import android.content.Context
 import java.io.Closeable
+import java.io.DataInputStream
+import java.io.DataOutputStream
 import java.net.InetSocketAddress
 import java.security.KeyStore
 import javax.net.ssl.KeyManagerFactory
@@ -13,9 +15,13 @@ internal class AtvTlsConnection(
     context: Context,
     private val host: String,
     private val port: Int
-) : Closeable {
+) : AtvPairingTransport {
 
     private var socket: SSLSocket? = null
+    private var input: DataInputStream? = null
+    private var output: DataOutputStream? = null
+
+    private val identity = AtvCertificate(context).loadOrCreate()
 
     @Synchronized
     fun connect() {
@@ -31,8 +37,6 @@ internal class AtvTlsConnection(
             "Invalid TV port"
         }
 
-        val identity = AtvCertificate(context).loadOrCreate()
-
         val keyStore = KeyStore.getInstance("PKCS12")
         keyStore.load(null, null)
 
@@ -43,10 +47,9 @@ internal class AtvTlsConnection(
             arrayOf(identity.certificate)
         )
 
-        val keyManagerFactory =
-            KeyManagerFactory.getInstance(
-                KeyManagerFactory.getDefaultAlgorithm()
-            )
+        val keyManagerFactory = KeyManagerFactory.getInstance(
+            KeyManagerFactory.getDefaultAlgorithm()
+        )
 
         keyManagerFactory.init(keyStore, CharArray(0))
 
@@ -67,30 +70,67 @@ internal class AtvTlsConnection(
                 5000
             )
 
-            sslSocket.soTimeout = 5000
+            sslSocket.soTimeout = 10000
             sslSocket.startHandshake()
 
+            input = DataInputStream(sslSocket.inputStream)
+            output = DataOutputStream(sslSocket.outputStream)
+
             socket = sslSocket
+
         } catch (error: Exception) {
             try {
                 sslSocket.close()
             } catch (_: Exception) {
             }
+
             throw error
         }
     }
 
+    @Synchronized
+    override fun writeFrame(frame: ByteArray) {
+        check(isConnected()) {
+            "TV is not connected"
+        }
+
+        val stream = output
+            ?: error("Output stream unavailable")
+
+        stream.write(frame)
+        stream.flush()
+    }
+
+    @Synchronized
+    override fun readFrame(): ByteArray {
+        check(isConnected()) {
+            "TV is not connected"
+        }
+
+        val stream = input
+            ?: error("Input stream unavailable")
+
+        return AtvProtoFrame.read(stream)
+    }
+
+    @Synchronized
     fun isConnected(): Boolean {
         return socket?.let {
-            it.isConnected && !it.isClosed
+            it.isConnected &&
+                !it.isClosed &&
+                !it.isInputShutdown &&
+                !it.isOutputShutdown
         } ?: false
     }
 
+    @Synchronized
     override fun close() {
         try {
             socket?.close()
         } finally {
             socket = null
+            input = null
+            output = null
         }
     }
 }
