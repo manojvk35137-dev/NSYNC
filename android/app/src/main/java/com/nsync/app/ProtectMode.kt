@@ -3,10 +3,6 @@ package com.nsync.app
 
 import java.util.concurrent.atomic.AtomicBoolean
 
-/**
- * NSYNC TV Protect Mode
- * Blocks new remote operations when protection is enabled.
- */
 internal object ProtectMode {
 
     private val enabled = AtomicBoolean(false)
