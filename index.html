@@ -23,7 +23,9 @@
         <span class="status" id="status">NOT CONNECTED</span>
     </header>
 
+    <!-- FIND AND SELECT TV -->
     <section class="connect panel">
+
         <h1>Connect your TV</h1>
         <p>Connect your phone and TV to the same Wi-Fi.</p>
 
@@ -35,55 +37,86 @@
 
         <div id="tvList" class="tv-list"></div>
 
-        <label for="ip">Or enter TV IP Address</label>
-
-        <div class="connect-row">
-            <input id="ip" placeholder="192.168.1.25"
-                   inputmode="decimal">
-            <button id="connect" type="button">Connect</button>
+        <div id="selectedTVPanel" hidden>
+            <p>SELECTED DEVICE</p>
+            <strong id="selectedTVName">No TV selected</strong>
+            <small id="selectedTVIP"></small>
+            <button id="clearSelection" type="button">
+                Change TV
+            </button>
         </div>
 
-        <p id="connectionMessage">Ready to connect</p>
+        <button id="connect" type="button" disabled>
+            CONNECT TO SELECTED TV
+        </button>
+
+        <p id="connectionMessage">Select a TV to continue.</p>
+
     </section>
 
+    <!-- PAIRING PIN -->
     <section class="panel" id="pinPanel" hidden>
+
         <h2>Pair your Google TV</h2>
-        <p>Enter the six-character hexadecimal PIN displayed on your TV.</p>
 
-        <input id="pin" type="text" maxlength="6"
-               placeholder="ABC123" autocomplete="one-time-code">
+        <p>
+            Enter the six-character hexadecimal PIN displayed on your TV.
+        </p>
 
-        <button id="verify" type="button">Verify PIN</button>
-        <button id="cancelPairing" type="button">Cancel</button>
+        <input
+            id="pin"
+            type="text"
+            maxlength="6"
+            placeholder="ABC123"
+            autocomplete="one-time-code"
+        >
+
+        <button id="verify" type="button">
+            Verify PIN
+        </button>
+
+        <button id="cancelPairing" type="button">
+            Cancel
+        </button>
+
     </section>
 
+    <!-- QUICK APPS -->
     <section class="panel apps-panel">
+
         <div class="apps-heading">
             <span>QUICK APPS</span>
             <small>OPEN ON TV</small>
         </div>
 
         <div class="apps-grid">
+
             <button class="app-shortcut" data-app="youtube" type="button">
                 <span class="app-icon youtube-icon">▶</span>
                 <span>YouTube</span>
             </button>
+
             <button class="app-shortcut" data-app="netflix" type="button">
                 <span class="app-icon netflix-icon">N</span>
                 <span>Netflix</span>
             </button>
+
             <button class="app-shortcut" data-app="hotstar" type="button">
                 <span class="app-icon hotstar-icon">✦</span>
                 <span>Hotstar</span>
             </button>
+
             <button class="app-shortcut" data-app="vlc" type="button">
                 <span class="app-icon vlc-icon">▲</span>
                 <span>VLC</span>
             </button>
+
         </div>
     </section>
 
+    <!-- REMOTE -->
     <section class="panel remote">
+
         <div class="remote-top">
             <span>REMOTE CONTROL</span>
             <span class="dot"></span>
@@ -116,6 +149,7 @@
         </div>
 
         <p class="foot">NSYNC Google TV Remote</p>
+
     </section>
 
     <footer>
@@ -130,5 +164,6 @@
 <div class="toast" id="toast"></div>
 
 <script src="script.js"></script>
+
 </body>
 </html>
