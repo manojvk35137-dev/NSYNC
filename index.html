@@ -3,7 +3,7 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta name="theme-color" content="#080d1b">
 
     <title>NSYNC Universal Remote</title>
@@ -48,9 +48,10 @@
                 id="ip"
                 placeholder="192.168.1.25"
                 inputmode="decimal"
+                autocomplete="off"
             >
 
-            <button id="connect">
+            <button id="connect" type="button">
                 Connect
             </button>
 
@@ -83,11 +84,11 @@
             autocomplete="one-time-code"
         >
 
-        <button id="verify">
+        <button id="verify" type="button">
             Verify PIN
         </button>
 
-        <button id="cancelPairing">
+        <button id="cancelPairing" type="button">
             Cancel
         </button>
 
@@ -154,18 +155,37 @@
         <!-- POWER / HOME / BACK -->
         <div class="power-row">
 
+            <!-- PREMIUM POWER ICON -->
             <button
                 class="round power"
                 data-cmd="Power"
                 type="button"
+                aria-label="Power"
             >
-                ⏻
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path
+                        d="M12 2v10"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2.4"
+                        stroke-linecap="round"
+                    />
+
+                    <path
+                        d="M6.2 5.7a8 8 0 1 0 11.6 0"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2.4"
+                        stroke-linecap="round"
+                    />
+                </svg>
             </button>
 
             <button
                 class="round"
                 data-cmd="Home"
                 type="button"
+                aria-label="Home"
             >
                 ⌂
             </button>
@@ -174,6 +194,7 @@
                 class="round"
                 data-cmd="Back"
                 type="button"
+                aria-label="Back"
             >
                 ↶
             </button>
@@ -187,6 +208,7 @@
                 class="up"
                 data-cmd="Up"
                 type="button"
+                aria-label="Up"
             >
                 ▲
             </button>
@@ -195,6 +217,7 @@
                 class="left"
                 data-cmd="Left"
                 type="button"
+                aria-label="Left"
             >
                 ◀
             </button>
@@ -203,6 +226,7 @@
                 class="ok"
                 data-cmd="Select"
                 type="button"
+                aria-label="Select"
             >
                 OK
             </button>
@@ -211,6 +235,7 @@
                 class="right"
                 data-cmd="Right"
                 type="button"
+                aria-label="Right"
             >
                 ▶
             </button>
@@ -219,6 +244,7 @@
                 class="down"
                 data-cmd="Down"
                 type="button"
+                aria-label="Down"
             >
                 ▼
             </button>
@@ -231,6 +257,7 @@
             <button
                 data-cmd="VolumeDown"
                 type="button"
+                aria-label="Volume down"
             >
                 −
             </button>
@@ -240,6 +267,7 @@
             <button
                 data-cmd="VolumeUp"
                 type="button"
+                aria-label="Volume up"
             >
                 +
             </button>
@@ -252,6 +280,7 @@
             <button
                 data-cmd="Rev"
                 type="button"
+                aria-label="Rewind"
             >
                 ⏮
             </button>
@@ -259,6 +288,7 @@
             <button
                 data-cmd="Play"
                 type="button"
+                aria-label="Play or pause"
             >
                 ▶ / ❚❚
             </button>
@@ -266,6 +296,7 @@
             <button
                 data-cmd="Fwd"
                 type="button"
+                aria-label="Forward"
             >
                 ⏭
             </button>
@@ -295,6 +326,8 @@
 <div
     class="toast"
     id="toast"
+    role="status"
+    aria-live="polite"
 ></div>
 
 <!-- JAVASCRIPT -->
