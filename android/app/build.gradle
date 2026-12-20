@@ -25,6 +25,15 @@ android {
     kotlinOptions {
         jvmTarget = '17'
     }
+
+    // Fix duplicate BouncyCastle META-INF file
+    packaging {
+        resources {
+            excludes += [
+                'META-INF/versions/9/OSGI-INF/MANIFEST.MF'
+            ]
+        }
+    }
 }
 
 dependencies {
