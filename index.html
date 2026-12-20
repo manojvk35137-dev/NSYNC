@@ -3,335 +3,132 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="theme-color" content="#080d1b">
-
     <title>NSYNC Universal Remote</title>
-
     <link rel="stylesheet" href="style.css">
 </head>
-
 <body>
 
 <main class="app">
 
-    <!-- HEADER -->
     <header>
         <div class="brand">
             <span class="logo">N</span>
-
             <div>
                 <b>NSYNC</b>
                 <small>UNIVERSAL REMOTE</small>
             </div>
         </div>
-
-        <span class="status" id="status">
-            NOT CONNECTED
-        </span>
+        <span class="status" id="status">NOT CONNECTED</span>
     </header>
 
-    <!-- TV CONNECTION -->
     <section class="connect panel">
-
         <h1>Connect your TV</h1>
+        <p>Connect your phone and TV to the same Wi-Fi.</p>
 
-        <p>
-            Connect your phone and TV to the same Wi-Fi.
-        </p>
+        <button id="findTV" type="button">
+            🔍 Find TV on Wi-Fi
+        </button>
 
-        <label for="ip">TV IP Address</label>
+        <p id="scanMessage">Ready to scan your network.</p>
+
+        <div id="tvList" class="tv-list"></div>
+
+        <label for="ip">Or enter TV IP Address</label>
 
         <div class="connect-row">
-
-            <input
-                id="ip"
-                placeholder="192.168.1.25"
-                inputmode="decimal"
-                autocomplete="off"
-            >
-
-            <button id="connect" type="button">
-                Connect
-            </button>
-
+            <input id="ip" placeholder="192.168.1.25"
+                   inputmode="decimal">
+            <button id="connect" type="button">Connect</button>
         </div>
 
-        <p id="connectionMessage">
-            Ready to connect
-        </p>
-
+        <p id="connectionMessage">Ready to connect</p>
     </section>
 
-    <!-- PAIRING PIN -->
-    <section
-        class="panel"
-        id="pinPanel"
-        hidden
-    >
-
+    <section class="panel" id="pinPanel" hidden>
         <h2>Pair your Google TV</h2>
+        <p>Enter the six-character hexadecimal PIN displayed on your TV.</p>
 
-        <p>
-            Enter the six-character hexadecimal PIN displayed on your TV.
-        </p>
+        <input id="pin" type="text" maxlength="6"
+               placeholder="ABC123" autocomplete="one-time-code">
 
-        <input
-            id="pin"
-            type="text"
-            maxlength="6"
-            placeholder="ABC123"
-            autocomplete="one-time-code"
-        >
-
-        <button id="verify" type="button">
-            Verify PIN
-        </button>
-
-        <button id="cancelPairing" type="button">
-            Cancel
-        </button>
-
+        <button id="verify" type="button">Verify PIN</button>
+        <button id="cancelPairing" type="button">Cancel</button>
     </section>
 
-    <!-- QUICK APPS -->
     <section class="panel apps-panel">
-
         <div class="apps-heading">
             <span>QUICK APPS</span>
             <small>OPEN ON TV</small>
         </div>
 
         <div class="apps-grid">
-
-            <button
-                class="app-shortcut"
-                data-app="youtube"
-                type="button"
-            >
+            <button class="app-shortcut" data-app="youtube" type="button">
                 <span class="app-icon youtube-icon">▶</span>
                 <span>YouTube</span>
             </button>
-
-            <button
-                class="app-shortcut"
-                data-app="netflix"
-                type="button"
-            >
+            <button class="app-shortcut" data-app="netflix" type="button">
                 <span class="app-icon netflix-icon">N</span>
                 <span>Netflix</span>
             </button>
-
-            <button
-                class="app-shortcut"
-                data-app="hotstar"
-                type="button"
-            >
+            <button class="app-shortcut" data-app="hotstar" type="button">
                 <span class="app-icon hotstar-icon">✦</span>
                 <span>Hotstar</span>
             </button>
-
-            <button
-                class="app-shortcut"
-                data-app="vlc"
-                type="button"
-            >
+            <button class="app-shortcut" data-app="vlc" type="button">
                 <span class="app-icon vlc-icon">▲</span>
                 <span>VLC</span>
             </button>
-
         </div>
-
     </section>
 
-    <!-- REMOTE CONTROL -->
     <section class="panel remote">
-
         <div class="remote-top">
             <span>REMOTE CONTROL</span>
             <span class="dot"></span>
         </div>
 
-        <!-- POWER / HOME / BACK -->
         <div class="power-row">
-
-            <!-- PREMIUM POWER ICON -->
-            <button
-                class="round power"
-                data-cmd="Power"
-                type="button"
-                aria-label="Power"
-            >
-                <svg viewBox="0 0 24 24" aria-hidden="true">
-                    <path
-                        d="M12 2v10"
-                        fill="none"
-                        stroke="currentColor"
-                        stroke-width="2.4"
-                        stroke-linecap="round"
-                    />
-
-                    <path
-                        d="M6.2 5.7a8 8 0 1 0 11.6 0"
-                        fill="none"
-                        stroke="currentColor"
-                        stroke-width="2.4"
-                        stroke-linecap="round"
-                    />
-                </svg>
-            </button>
-
-            <button
-                class="round"
-                data-cmd="Home"
-                type="button"
-                aria-label="Home"
-            >
-                ⌂
-            </button>
-
-            <button
-                class="round"
-                data-cmd="Back"
-                type="button"
-                aria-label="Back"
-            >
-                ↶
-            </button>
-
+            <button class="round power" data-cmd="Power" type="button">⏻</button>
+            <button class="round" data-cmd="Home" type="button">⌂</button>
+            <button class="round" data-cmd="Back" type="button">↶</button>
         </div>
 
-        <!-- DIRECTION PAD -->
         <div class="dpad">
-
-            <button
-                class="up"
-                data-cmd="Up"
-                type="button"
-                aria-label="Up"
-            >
-                ▲
-            </button>
-
-            <button
-                class="left"
-                data-cmd="Left"
-                type="button"
-                aria-label="Left"
-            >
-                ◀
-            </button>
-
-            <button
-                class="ok"
-                data-cmd="Select"
-                type="button"
-                aria-label="Select"
-            >
-                OK
-            </button>
-
-            <button
-                class="right"
-                data-cmd="Right"
-                type="button"
-                aria-label="Right"
-            >
-                ▶
-            </button>
-
-            <button
-                class="down"
-                data-cmd="Down"
-                type="button"
-                aria-label="Down"
-            >
-                ▼
-            </button>
-
+            <button class="up" data-cmd="Up" type="button">▲</button>
+            <button class="left" data-cmd="Left" type="button">◀</button>
+            <button class="ok" data-cmd="Select" type="button">OK</button>
+            <button class="right" data-cmd="Right" type="button">▶</button>
+            <button class="down" data-cmd="Down" type="button">▼</button>
         </div>
 
-        <!-- VOLUME -->
         <div class="volume">
-
-            <button
-                data-cmd="VolumeDown"
-                type="button"
-                aria-label="Volume down"
-            >
-                −
-            </button>
-
+            <button data-cmd="VolumeDown" type="button">−</button>
             <span>VOLUME</span>
-
-            <button
-                data-cmd="VolumeUp"
-                type="button"
-                aria-label="Volume up"
-            >
-                +
-            </button>
-
+            <button data-cmd="VolumeUp" type="button">+</button>
         </div>
 
-        <!-- MEDIA CONTROLS -->
         <div class="quick">
-
-            <button
-                data-cmd="Rev"
-                type="button"
-                aria-label="Rewind"
-            >
-                ⏮
-            </button>
-
-            <button
-                data-cmd="Play"
-                type="button"
-                aria-label="Play or pause"
-            >
-                ▶ / ❚❚
-            </button>
-
-            <button
-                data-cmd="Fwd"
-                type="button"
-                aria-label="Forward"
-            >
-                ⏭
-            </button>
-
+            <button data-cmd="Rev" type="button">⏮</button>
+            <button data-cmd="Play" type="button">▶ / ❚❚</button>
+            <button data-cmd="Fwd" type="button">⏭</button>
         </div>
 
-        <p class="foot">
-            NSYNC Google TV Remote
-        </p>
-
+        <p class="foot">NSYNC Google TV Remote</p>
     </section>
 
-    <!-- FOOTER -->
     <footer>
-
         NSYNC • SMART CONTROL
-
         <div class="creator-credit">
             Created by <strong>Nidhin</strong>
         </div>
-
     </footer>
 
 </main>
 
-<!-- TOAST MESSAGE -->
-<div
-    class="toast"
-    id="toast"
-    role="status"
-    aria-live="polite"
-></div>
+<div class="toast" id="toast"></div>
 
-<!-- JAVASCRIPT -->
 <script src="script.js"></script>
-
 </body>
 </html>
