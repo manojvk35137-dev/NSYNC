@@ -1,55 +1,42 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" content="#080b18" />
-  <title>NSYNC — Everything in Sync</title>
-  <link rel="stylesheet" href="style.css" />
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#080d1b">
+  <title>NSYNC Universal Remote</title>
+  <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <div class="glow glow-one"></div>
-  <div class="glow glow-two"></div>
-
-  <header class="topbar">
-    <a class="brand" href="#" aria-label="NSYNC home">
-      <span class="brand-mark">N<span>S</span></span>
-      <span>NSYNC</span>
-    </a>
-    <button class="menu-btn" id="menuBtn" aria-label="Toggle menu" aria-expanded="false">☰</button>
-    <nav id="navLinks">
-      <a href="#home">Home</a>
-      <a href="#about">About</a>
-      <a href="#contact">Contact</a>
-    </nav>
-  </header>
-
-  <main id="home">
-    <section class="hero">
-      <div class="eyebrow"><span class="status-dot"></span> YOUR SPACE. YOUR FLOW.</div>
-      <div class="hero-logo" aria-hidden="true">
-        <div class="orbit orbit-a"></div>
-        <div class="orbit orbit-b"></div>
-        <div class="monogram">N<span>S</span></div>
+  <main class="app">
+    <header><div class="brand"><span class="logo">N</span><div><b>NSYNC</b><small>UNIVERSAL REMOTE</small></div></div><span class="status" id="status">NOT CONNECTED</span></header>
+    <section class="connect panel">
+      <div><h1>Connect your TV</h1><p>Phone and TV must be on the same Wi-Fi network.</p></div>
+      <label for="ip">TV IP address</label>
+      <div class="connect-row"><input id="ip" placeholder="Example: 192.168.1.25" inputmode="decimal"><button id="connect">Connect</button></div>
+      <small class="hint">Phase 1 supports Roku TV / Roku players using the Roku network remote API. More TV brands need their own pairing protocols.</small>
+    </section>
+    <section class="panel remote">
+      <div class="remote-top"><span>REMOTE CONTROL</span><span class="dot"></span></div>
+      <div class="power-row"><button class="round power" data-cmd="Power">⏻</button><button class="round" data-cmd="Home">⌂</button><button class="round" data-cmd="Back">↶</button></div>
+      <div class="dpad">
+        <button class="up" data-cmd="Up">▲</button>
+        <button class="left" data-cmd="Left">◀</button>
+        <button class="ok" data-cmd="Select">OK</button>
+        <button class="right" data-cmd="Right">▶</button>
+        <button class="down" data-cmd="Down">▼</button>
       </div>
-      <h1>Everything<br /><span>in sync.</span></h1>
-      <p class="intro">A fresh space for your ideas, your tools, and everything that moves with you.</p>
-      <a class="primary-btn" href="#about">Explore NSYNC <span>↗</span></a>
-      <div class="scroll-note"><span></span> SCROLL TO DISCOVER</div>
+      <div class="volume">
+        <button data-cmd="VolumeDown">−</button><span>VOLUME</span><button data-cmd="VolumeUp">+</button>
+      </div>
+      <div class="quick">
+        <button data-cmd="Rev">⏮</button><button data-cmd="Play">▶ / ❚❚</button><button data-cmd="Fwd">⏭</button>
+      </div>
+      <p class="foot">Commands are sent over your local Wi-Fi. Actual button support depends on your TV.</p>
     </section>
-
-    <section class="info" id="about">
-      <p class="section-label">01 / THE BEGINNING</p>
-      <h2>One home.<br /><span>Endless possibilities.</span></h2>
-      <p>Welcome to NSYNC. This is the starting point of something new — simple, focused, and built to grow.</p>
-    </section>
-
-    <footer id="contact">
-      <span class="footer-brand">NSYNC</span>
-      <span>EVERYTHING IN SYNC</span>
-      <span>© <span id="year"></span> NSYNC</span>
-    </footer>
+    <footer>NSYNC • SMART CONTROL</footer>
   </main>
+  <div class="toast" id="toast"></div>
   <script src="script.js"></script>
 </body>
 </html>

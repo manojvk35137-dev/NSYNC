@@ -1,0 +1,6 @@
+<!-- Add these inside the existing <manifest> element (do not replace the whole manifest): -->
+<uses-permission android:name="android.permission.INTERNET" />
+<uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+
+<!-- Add android:usesCleartextTraffic="true" to the existing <application ...> tag
+     because Roku ECP uses local HTTP. Keep the rest of your existing manifest. -->
