@@ -1,17 +1,11 @@
 
-/* ==========================================
-   NSYNC UNIVERSAL REMOTE
-   PREMIUM FIXED SCREEN EDITION
-   WITH WIFI TV DISCOVERY
-========================================== */
-
 :root {
     --bg: #060b18;
     --blue: #398cff;
     --cyan: #56d5ff;
     --text: #f2f6ff;
     --muted: #8294b4;
-    --border: rgba(130, 170, 255, 0.18);
+    --border: rgba(130,170,255,.18);
 }
 
 * {
@@ -20,8 +14,7 @@
     padding: 0;
 }
 
-html,
-body {
+html, body {
     width: 100%;
     height: 100%;
     min-height: 0;
@@ -36,17 +29,12 @@ body {
     font-family: Arial, Helvetica, sans-serif;
 
     background:
-        radial-gradient(circle at 15% 5%,
-            rgba(35,103,200,.22), transparent 32%),
-        radial-gradient(circle at 90% 45%,
-            rgba(76,65,180,.14), transparent 35%),
-        linear-gradient(145deg,
-            #060b18, #0a1429 55%, #080e1d);
+        radial-gradient(circle at 15% 5%,rgba(35,103,200,.22),transparent 32%),
+        radial-gradient(circle at 90% 45%,rgba(76,65,180,.14),transparent 35%),
+        linear-gradient(145deg,#060b18,#0a1429 55%,#080e1d);
 
     -webkit-tap-highlight-color: transparent;
 }
-
-/* MAIN APP */
 
 .app {
     width: 100%;
@@ -87,12 +75,9 @@ header {
     font-size: 20px;
     font-weight: 900;
     color: white;
-
     background: linear-gradient(135deg,#2587ff,#6255e9);
-
-    box-shadow:
-        0 5px 22px rgba(42,124,255,.4),
-        inset 0 1px 2px rgba(255,255,255,.3);
+    box-shadow: 0 5px 22px rgba(42,124,255,.4),
+                inset 0 1px 2px rgba(255,255,255,.3);
 }
 
 .brand b {
@@ -128,14 +113,38 @@ header {
     border: 1px solid var(--border);
     border-radius: 18px;
 
-    background:
-        linear-gradient(145deg,
-            rgba(29,49,82,.94),
-            rgba(8,17,34,.97));
+    background: linear-gradient(145deg,
+        rgba(29,49,82,.94),
+        rgba(8,17,34,.97));
 
-    box-shadow:
-        0 12px 30px rgba(0,0,0,.28),
-        inset 0 1px 1px rgba(255,255,255,.06);
+    box-shadow: 0 12px 30px rgba(0,0,0,.28),
+                inset 0 1px 1px rgba(255,255,255,.06);
+}
+
+/* BUTTONS */
+
+button {
+    border: 0;
+    cursor: pointer;
+    color: white;
+    font-family: inherit;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+
+    transition: transform .18s ease,
+                background .18s ease,
+                box-shadow .18s ease,
+                filter .18s ease;
+}
+
+button:active {
+    transform: scale(.93);
+    filter: brightness(1.2);
+}
+
+button:disabled {
+    opacity: .55;
+    cursor: not-allowed;
 }
 
 /* CONNECTION */
@@ -157,19 +166,6 @@ header {
     margin-bottom: 7px;
 }
 
-.connect label {
-    display: block;
-    margin-bottom: 4px;
-    color: #a9bddc;
-    font-size: 9px;
-    font-weight: 700;
-}
-
-.connect-row {
-    display: flex;
-    gap: 7px;
-}
-
 input {
     width: 100%;
     min-width: 0;
@@ -187,44 +183,6 @@ input:focus {
     box-shadow: 0 0 0 3px rgba(57,140,255,.13);
 }
 
-button {
-    border: 0;
-    cursor: pointer;
-    color: white;
-    font-family: inherit;
-    user-select: none;
-    -webkit-tap-highlight-color: transparent;
-
-    transition:
-        transform .18s ease,
-        background .18s ease,
-        box-shadow .18s ease,
-        filter .18s ease;
-}
-
-button:active {
-    transform: scale(.93);
-    filter: brightness(1.2);
-}
-
-.connect-row button,
-#verify {
-    min-width: 75px;
-    padding: 9px 11px;
-    border-radius: 11px;
-    background: linear-gradient(135deg,#268bff,#5368ef);
-    font-size: 10px;
-    font-weight: 800;
-    box-shadow: 0 5px 18px rgba(48,116,255,.3);
-}
-
-#connectionMessage {
-    margin: 5px 0 0;
-    font-size: 9px;
-}
-
-/* WIFI TV DISCOVERY */
-
 #findTV {
     width: 100%;
     min-height: 38px;
@@ -234,27 +192,18 @@ button:active {
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: 8px;
 
     border: 1px solid rgba(100,175,255,.35);
     border-radius: 11px;
 
-    background:
-        linear-gradient(120deg,#176bce,#2548a6);
-
+    background: linear-gradient(120deg,#176bce,#2548a6);
     color: white;
     font-size: 11px;
     font-weight: 800;
     letter-spacing: .3px;
 
-    box-shadow:
-        0 5px 16px rgba(40,115,255,.24),
-        inset 0 1px 1px rgba(255,255,255,.16);
-}
-
-#findTV:disabled {
-    opacity: .65;
-    cursor: wait;
+    box-shadow: 0 5px 16px rgba(40,115,255,.24),
+                inset 0 1px 1px rgba(255,255,255,.16);
 }
 
 #scanMessage {
@@ -281,18 +230,19 @@ button:active {
     align-items: center;
     justify-content: space-between;
     gap: 8px;
-
     padding: 9px 10px;
 
     border: 1px solid rgba(100,160,255,.23);
     border-radius: 11px;
 
-    background:
-        linear-gradient(135deg,
-            rgba(37,74,125,.75),
-            rgba(12,28,52,.95));
+    background: linear-gradient(135deg,
+        rgba(37,74,125,.75),
+        rgba(12,28,52,.95));
+}
 
-    color: white;
+.tv-device.selected {
+    border-color: #56d5ff;
+    box-shadow: 0 0 12px rgba(86,213,255,.18);
 }
 
 .tv-device-info {
@@ -315,7 +265,8 @@ button:active {
     font-size: 9px;
 }
 
-.tv-device button {
+.tv-device button,
+#selectedTVPanel button {
     flex: 0 0 auto;
     padding: 8px 11px;
     border-radius: 8px;
@@ -323,6 +274,48 @@ button:active {
     color: white;
     font-size: 9px;
     font-weight: 800;
+}
+
+#selectedTVPanel {
+    padding: 9px;
+    margin: 5px 0;
+    border: 1px solid rgba(86,213,255,.25);
+    border-radius: 11px;
+    background: rgba(28,72,111,.28);
+}
+
+#selectedTVPanel p {
+    font-size: 8px;
+    letter-spacing: 1px;
+    color: #82b9e9;
+    margin-bottom: 4px;
+}
+
+#selectedTVPanel strong {
+    display: block;
+    font-size: 11px;
+}
+
+#selectedTVPanel small {
+    display: block;
+    margin: 4px 0;
+    font-size: 9px;
+    color: #a6bddc;
+}
+
+#connect {
+    width: 100%;
+    min-height: 37px;
+    padding: 9px;
+    border-radius: 10px;
+    background: linear-gradient(135deg,#268bff,#5368ef);
+    font-size: 10px;
+    font-weight: 800;
+    box-shadow: 0 5px 18px rgba(48,116,255,.3);
+}
+
+#connect:disabled {
+    opacity: .45;
 }
 
 /* PAIRING */
@@ -362,6 +355,10 @@ button:active {
     font-weight: 700;
 }
 
+#verify {
+    background: linear-gradient(135deg,#268bff,#5368ef);
+}
+
 /* QUICK APPS */
 
 .apps-panel {
@@ -369,9 +366,8 @@ button:active {
     padding: 10px 12px;
     border-radius: 18px;
 
-    background:
-        radial-gradient(circle at 50% 0%,
-            rgba(57,140,255,.12), transparent 65%),
+    background: radial-gradient(circle at 50% 0%,
+        rgba(57,140,255,.12),transparent 65%),
         linear-gradient(145deg,#172746,#101a31);
 
     border: 1px solid rgba(110,160,255,.2);
@@ -403,14 +399,12 @@ button:active {
 .app-shortcut {
     min-width: 0;
     min-height: 65px;
-
     border: 1px solid rgba(145,180,255,.18);
     border-radius: 13px;
 
-    background:
-        linear-gradient(145deg,
-            rgba(255,255,255,.09),
-            rgba(255,255,255,.025));
+    background: linear-gradient(145deg,
+        rgba(255,255,255,.09),
+        rgba(255,255,255,.025));
 
     color: #edf4ff;
 
@@ -423,13 +417,8 @@ button:active {
     font-size: 9px;
     font-weight: 600;
 
-    box-shadow:
-        0 8px 18px rgba(0,0,0,.17),
-        inset 0 1px 1px rgba(255,255,255,.07);
-}
-
-.app-shortcut:active {
-    background: rgba(55,145,255,.2);
+    box-shadow: 0 8px 18px rgba(0,0,0,.17),
+                inset 0 1px 1px rgba(255,255,255,.07);
 }
 
 .app-icon {
@@ -479,16 +468,14 @@ button:active {
     flex-direction: column;
     align-items: stretch;
 
-    background:
-        radial-gradient(circle at 50% 35%,
-            rgba(42,116,220,.16), transparent 45%),
+    background: radial-gradient(circle at 50% 35%,
+        rgba(42,116,220,.16),transparent 45%),
         linear-gradient(145deg,#172b4b,#091426);
 
     border: 1px solid rgba(111,169,255,.25);
 
-    box-shadow:
-        0 20px 45px rgba(0,0,0,.35),
-        inset 0 1px 1px rgba(255,255,255,.08);
+    box-shadow: 0 20px 45px rgba(0,0,0,.35),
+                inset 0 1px 1px rgba(255,255,255,.08);
 }
 
 .remote-top {
@@ -516,6 +503,113 @@ button:active {
     box-shadow: 0 0 10px rgba(255,173,92,.5);
 }
 
+/* PROTECT MODE */
+
+.protect-panel {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+
+    padding: 9px 11px;
+    margin-bottom: 5px;
+
+    border: 1px solid rgba(105,160,255,.22);
+    border-radius: 13px;
+
+    background: linear-gradient(135deg,
+        rgba(38,62,99,.85),
+        rgba(10,24,46,.96));
+}
+
+.protect-info {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    min-width: 0;
+}
+
+.protect-icon {
+    width: 34px;
+    height: 34px;
+    flex: 0 0 auto;
+
+    display: grid;
+    place-items: center;
+
+    border-radius: 10px;
+    background: rgba(57,140,255,.15);
+    font-size: 19px;
+}
+
+.protect-info strong {
+    display: block;
+    color: #eaf2ff;
+    font-size: 9px;
+    letter-spacing: 1px;
+}
+
+.protect-info small {
+    display: block;
+    margin-top: 4px;
+    color: #91a8cc;
+    font-size: 9px;
+}
+
+.protect-toggle {
+    min-width: 65px;
+    height: 31px;
+
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+
+    padding: 4px 8px;
+
+    border: 1px solid rgba(255,255,255,.12);
+    border-radius: 20px;
+
+    background: #263751;
+    color: #c3d2e9;
+
+    font-size: 9px;
+    font-weight: 900;
+}
+
+.toggle-circle {
+    width: 17px;
+    height: 17px;
+    flex: 0 0 auto;
+    border-radius: 50%;
+    background: #91a4c1;
+    transition: .2s ease;
+}
+
+.protect-toggle.active {
+    background: linear-gradient(135deg,#087d65,#16b58b);
+    border-color: rgba(90,255,205,.4);
+    color: white;
+}
+
+.protect-toggle.active .toggle-circle {
+    background: white;
+    box-shadow: 0 0 9px rgba(255,255,255,.5);
+}
+
+.protect-toggle:disabled {
+    opacity: .6;
+    cursor: wait;
+}
+
+.protect-note {
+    flex: 0 0 auto;
+    margin: 0 2px 7px;
+    color: #8fa8cb;
+    font-size: 8px;
+}
+
 /* POWER / HOME / BACK */
 
 .power-row {
@@ -537,26 +631,14 @@ button:active {
     color: #dceaff;
     font-size: 20px;
 
-    box-shadow:
-        0 8px 18px rgba(0,0,0,.32),
-        inset 0 1px 1px rgba(255,255,255,.12);
+    box-shadow: 0 8px 18px rgba(0,0,0,.32),
+                inset 0 1px 1px rgba(255,255,255,.12);
 }
 
 .round.power {
     color: #ff697c;
     background: linear-gradient(145deg,#542b43,#241526);
     border: 1px solid rgba(255,100,125,.35);
-
-    box-shadow:
-        0 0 18px rgba(255,75,100,.18),
-        inset 0 1px 1px rgba(255,255,255,.1);
-}
-
-.round.power svg {
-    width: 21px;
-    height: 21px;
-    display: block;
-    margin: auto;
 }
 
 /* DIRECTION PAD */
@@ -579,16 +661,14 @@ button:active {
 
     border-radius: 50%;
 
-    background:
-        radial-gradient(circle,
-            rgba(53,102,170,.16),
-            rgba(5,15,31,.65));
+    background: radial-gradient(circle,
+        rgba(53,102,170,.16),
+        rgba(5,15,31,.65));
 
     border: 1px solid rgba(117,172,255,.17);
 
-    box-shadow:
-        0 12px 30px rgba(0,0,0,.3),
-        inset 0 2px 8px rgba(255,255,255,.035);
+    box-shadow: 0 12px 30px rgba(0,0,0,.3),
+                inset 0 2px 8px rgba(255,255,255,.035);
 }
 
 .dpad button {
@@ -604,9 +684,8 @@ button:active {
     color: #f2f7ff;
     font-size: 15px;
 
-    box-shadow:
-        0 6px 13px rgba(0,0,0,.32),
-        inset 0 1px 1px rgba(255,255,255,.12);
+    box-shadow: 0 6px 13px rgba(0,0,0,.32),
+                inset 0 1px 1px rgba(255,255,255,.12);
 }
 
 .dpad .up {
@@ -630,10 +709,9 @@ button:active {
     font-size: 11px;
     font-weight: 900;
 
-    box-shadow:
-        0 0 12px rgba(54,143,255,.5),
-        0 0 28px rgba(54,143,255,.25),
-        inset 0 2px 5px rgba(255,255,255,.25);
+    box-shadow: 0 0 12px rgba(54,143,255,.5),
+                0 0 28px rgba(54,143,255,.25),
+                inset 0 2px 5px rgba(255,255,255,.25);
 }
 
 .dpad .right {
@@ -705,9 +783,8 @@ button:active {
     font-size: 12px;
     font-weight: 700;
 
-    box-shadow:
-        0 7px 16px rgba(0,0,0,.25),
-        inset 0 1px 1px rgba(255,255,255,.1);
+    box-shadow: 0 7px 16px rgba(0,0,0,.25),
+                inset 0 1px 1px rgba(255,255,255,.1);
 }
 
 .quick button:nth-child(2) {
@@ -715,13 +792,15 @@ button:active {
     box-shadow: 0 5px 20px rgba(55,120,255,.3);
 }
 
-/* REMOTE FOOT */
+.protected-control {
+    opacity: .48;
+}
+
+/* FOOTER */
 
 .remote .foot {
     display: none;
 }
-
-/* FOOTER */
 
 footer {
     flex: 0 0 auto;
@@ -785,6 +864,7 @@ footer {
 /* SHORT SCREEN */
 
 @media (max-height: 600px) {
+
     body {
         padding: 5px;
     }
@@ -797,7 +877,7 @@ footer {
         padding: 8px 11px;
     }
 
-    .connect p {
+    .connect > p:not(#scanMessage):not(#connectionMessage) {
         display: none;
     }
 
@@ -838,6 +918,21 @@ footer {
         padding-bottom: 4px;
     }
 
+    .protect-panel {
+        padding: 6px 9px;
+        margin-bottom: 3px;
+    }
+
+    .protect-icon {
+        width: 27px;
+        height: 27px;
+        font-size: 15px;
+    }
+
+    .protect-note {
+        margin-bottom: 4px;
+    }
+
     .power-row {
         margin-bottom: 5px;
     }
@@ -875,6 +970,7 @@ footer {
 /* SMALL WIDTH */
 
 @media (max-width: 360px) {
+
     .apps-grid {
         gap: 5px;
     }
