@@ -11,10 +11,22 @@ const toastEl = document.getElementById("toast");
 const pinPanel = document.getElementById("pinPanel");
 const connectionMessage = document.getElementById("connectionMessage");
 
+// TV DISCOVERY ELEMENTS
+const findTVButton = document.getElementById("findTV");
+const scanMessage = document.getElementById("scanMessage");
+const tvList = document.getElementById("tvList");
+
 let pairingStarted = false;
 let paired = false;
 let remoteConnected = false;
 let currentTVIP = "";
+
+let discoveryListener = null;
+let discoveryErrorListener = null;
+let discoveryTimer = null;
+let discoveryRunning = false;
+
+const discoveredTVs = new Map();
 
 
 // ===============================
@@ -110,7 +122,6 @@ const KEY_CODES = {
     rewind: 89
 };
 
-
 function normalizeCommand(command) {
     return String(command || "")
         .trim()
@@ -118,7 +129,6 @@ function normalizeCommand(command) {
         .replaceAll("_", "-")
         .replaceAll(" ", "");
 }
-
 
 function getKeyCode(command) {
     const normalized = normalizeCommand(command);
@@ -128,6 +138,172 @@ function getKeyCode(command) {
     }
 
     return null;
+}
+
+
+// ===============================
+// TV DISCOVERY
+// ===============================
+
+function renderTV(tv) {
+    if (!tv || !tv.host || !validIp(tv.host)) {
+        return;
+    }
+
+    if (discoveredTVs.has(tv.host)) {
+        return;
+    }
+
+    discoveredTVs.set(tv.host, tv);
+
+    const item = document.createElement("div");
+    item.className = "tv-device";
+
+    const info = document.createElement("div");
+    info.className = "tv-device-info";
+
+    const name = document.createElement("strong");
+    name.textContent = tv.name || "Android TV";
+
+    const address = document.createElement("small");
+    address.textContent = tv.host;
+
+    info.appendChild(name);
+    info.appendChild(address);
+
+    const selectButton = document.createElement("button");
+    selectButton.type = "button";
+    selectButton.textContent = "Select";
+
+    selectButton.addEventListener("click", async () => {
+        ipInput.value = tv.host;
+
+        toast("Selected " + (tv.name || "Android TV"));
+
+        await stopTVDiscovery();
+
+        scanMessage.textContent =
+            "TV selected. Press Connect to pair.";
+
+        ipInput.focus();
+    });
+
+    item.appendChild(info);
+    item.appendChild(selectButton);
+
+    tvList.appendChild(item);
+
+    scanMessage.textContent =
+        discoveredTVs.size + " compatible TV(s) found.";
+}
+
+
+async function stopTVDiscovery() {
+    clearTimeout(discoveryTimer);
+
+    discoveryRunning = false;
+
+    try {
+        if (NativeRemote) {
+            await NativeRemote.stopDiscovery();
+        }
+    } catch (error) {
+        console.warn("Discovery stop:", error);
+    }
+
+    findTVButton.disabled = false;
+    findTVButton.textContent = "🔍 Scan Again";
+}
+
+
+async function findTVs() {
+    const plugin = getNativePlugin();
+
+    if (!plugin || discoveryRunning) {
+        return;
+    }
+
+    clearTimeout(discoveryTimer);
+
+    tvList.replaceChildren();
+    discoveredTVs.clear();
+
+    discoveryRunning = true;
+
+    findTVButton.disabled = true;
+    findTVButton.textContent = "Scanning...";
+
+    scanMessage.textContent =
+        "Searching for compatible Android TVs...";
+
+    try {
+
+        // Remove old listeners
+        if (discoveryListener) {
+            await discoveryListener.remove();
+            discoveryListener = null;
+        }
+
+        if (discoveryErrorListener) {
+            await discoveryErrorListener.remove();
+            discoveryErrorListener = null;
+        }
+
+        // Listen for discovered TVs
+        discoveryListener = await plugin.addListener(
+            "tvFound",
+            tv => {
+                renderTV(tv);
+            }
+        );
+
+        // Listen for discovery errors
+        discoveryErrorListener = await plugin.addListener(
+            "discoveryError",
+            event => {
+                scanMessage.textContent =
+                    event.message || "TV discovery failed.";
+
+                stopTVDiscovery();
+            }
+        );
+
+        // Start native discovery
+        await plugin.startDiscovery();
+
+        scanMessage.textContent =
+            "Scanning Wi-Fi network. Please wait...";
+
+        discoveryTimer = setTimeout(async () => {
+
+            await stopTVDiscovery();
+
+            if (discoveredTVs.size === 0) {
+                scanMessage.textContent =
+                    "No compatible TV found. Check Wi-Fi or enter IP manually.";
+            } else {
+                scanMessage.textContent =
+                    discoveredTVs.size + " TV(s) found. Select your TV.";
+            }
+
+        }, 12000);
+
+    } catch (error) {
+
+        await stopTVDiscovery();
+
+        scanMessage.textContent =
+            error.message || "Could not scan for TVs.";
+
+        toast("TV discovery failed.");
+
+    }
+}
+
+
+// Attach scan button
+if (findTVButton) {
+    findTVButton.addEventListener("click", findTVs);
 }
 
 
@@ -434,7 +610,6 @@ const APP_NAMES = {
     vlc: "VLC"
 };
 
-
 document.querySelectorAll("[data-app]").forEach(button => {
 
     button.addEventListener("click", async () => {
@@ -445,7 +620,6 @@ document.querySelectorAll("[data-app]").forEach(button => {
         }
 
         const app = button.dataset.app;
-
         const appName = APP_NAMES[app];
 
         if (!appName) {
@@ -488,9 +662,7 @@ document.querySelectorAll("[data-app]").forEach(button => {
 window.addEventListener("pagehide", () => {
 
     if (remoteConnected && NativeRemote) {
-
         NativeRemote.disconnectRemote().catch(() => {});
-
     }
 
 });
