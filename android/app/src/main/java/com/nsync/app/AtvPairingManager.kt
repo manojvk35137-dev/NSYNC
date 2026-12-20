@@ -5,7 +5,9 @@ import java.io.Closeable
 
 internal interface AtvPairingTransport : Closeable {
     fun writeFrame(frame: ByteArray)
+
     fun readFrame(): ByteArray
+
     fun createPairingSecret(pin: String): ByteArray {
         error("Pairing secret is not implemented by this transport")
     }
@@ -63,11 +65,7 @@ internal class AtvPairingManager(
             send(AtvRemoteMessages.pairingConfiguration())
             state = AtvPairingState.WaitingForConfigurationAck
 
-            validate(
-                receive(),
-                31,
-                "PairingConfigurationAck"
-            )
+            validate(receive(), 31, "PairingConfigurationAck")
 
             state = AtvPairingState.AwaitingPin
             state
@@ -87,19 +85,17 @@ internal class AtvPairingManager(
         }
 
         return try {
+            require(pin.matches(Regex("^[0-9A-Fa-f]{6}$"))) {
+                "Enter a valid six-character hexadecimal PIN"
+            }
+
             val secret = transport.createPairingSecret(pin)
 
             state = AtvPairingState.WaitingForSecretAck
 
-            send(
-                AtvRemoteMessages.pairingSecret(secret)
-            )
+            send(AtvRemoteMessages.pairingSecret(secret))
 
-            validate(
-                receive(),
-                41,
-                "PairingSecretAck"
-            )
+            validate(receive(), 41, "PairingSecretAck")
 
             state = AtvPairingState.Paired
             state
@@ -131,9 +127,7 @@ internal class AtvPairingManager(
     }
 
     private fun send(message: ByteArray) {
-        transport.writeFrame(
-            AtvProtoFrame.encode(message)
-        )
+        transport.writeFrame(AtvProtoFrame.encode(message))
     }
 
     private fun receive(): PairingResponse {
@@ -193,7 +187,9 @@ internal class AtvPairingManager(
             val field = reader.nextField() ?: break
 
             when (field.number) {
-                1 -> {
+
+                // PairingOption.output_encodings = field 2
+                2 -> {
                     require(field.wireType == 2)
 
                     val encoding = AtvProtoReader(
