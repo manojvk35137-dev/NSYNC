@@ -8,9 +8,11 @@ import com.getcapacitor.BridgeActivity
 class MainActivity : BridgeActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
 
+        // Register custom plugin BEFORE super.onCreate()
         registerPlugin(NsyncRemotePlugin::class.java)
+
+        super.onCreate(savedInstanceState)
 
         hideStatusBar()
     }
