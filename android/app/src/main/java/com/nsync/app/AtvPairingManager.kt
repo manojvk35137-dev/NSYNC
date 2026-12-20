@@ -6,6 +6,10 @@ import java.io.Closeable
 internal interface AtvPairingTransport : Closeable {
     fun writeFrame(frame: ByteArray)
     fun readFrame(): ByteArray
+
+    fun createPairingSecret(pin: String): ByteArray {
+        error("Pairing secret is not implemented by this transport")
+    }
 }
 
 internal sealed class AtvPairingState {
@@ -15,6 +19,8 @@ internal sealed class AtvPairingState {
     data object WaitingForOption : AtvPairingState()
     data object WaitingForConfigurationAck : AtvPairingState()
     data object AwaitingPin : AtvPairingState()
+    data object WaitingForSecretAck : AtvPairingState()
+    data object Paired : AtvPairingState()
     data class Failed(val reason: String) : AtvPairingState()
 }
 
@@ -35,41 +41,31 @@ internal class AtvPairingManager(
 
     @Synchronized
     fun start(clientName: String = "NSYNC"): AtvPairingState {
-        check(state is AtvPairingState.Idle) {
-            "Pairing has already started"
-        }
+        check(state is AtvPairingState.Idle)
 
         return try {
             state = AtvPairingState.Connecting
 
             send(AtvRemoteMessages.pairingRequest(clientName))
-
             state = AtvPairingState.WaitingForRequestAck
 
-            val ack = receive()
-
-            validate(ack, 11, "PairingRequestAck")
+            validate(receive(), 11, "PairingRequestAck")
 
             send(AtvRemoteMessages.pairingOption())
-
             state = AtvPairingState.WaitingForOption
 
             val option = receive()
-
             validate(option, 20, "PairingOption")
 
             require(option.supportsHexSix) {
-                "TV does not advertise HEX six-digit output encoding"
+                "TV does not support six-character hexadecimal PIN"
             }
 
             send(AtvRemoteMessages.pairingConfiguration())
-
             state = AtvPairingState.WaitingForConfigurationAck
 
-            val configurationAck = receive()
-
             validate(
-                configurationAck,
+                receive(),
                 31,
                 "PairingConfigurationAck"
             )
@@ -85,6 +81,46 @@ internal class AtvPairingManager(
         }
     }
 
+    @Synchronized
+    fun finish(pin: String): AtvPairingState {
+        check(state is AtvPairingState.AwaitingPin) {
+            "Start pairing before entering the PIN"
+        }
+
+        return try {
+            val secret = transport.createPairingSecret(pin)
+
+            val payload = AtvProtoWriter().apply {
+                writeBytes(1, secret)
+            }.toByteArray()
+
+            val message = AtvProtoWriter().apply {
+                writeInt(1, 2L)
+                writeInt(2, 200L)
+                writeMessage(40, payload)
+            }.toByteArray()
+
+            state = AtvPairingState.WaitingForSecretAck
+
+            send(message)
+
+            validate(
+                receive(),
+                41,
+                "PairingSecretAck"
+            )
+
+            state = AtvPairingState.Paired
+            state
+
+        } catch (error: Exception) {
+            state = AtvPairingState.Failed(
+                error.message ?: "PIN verification failed"
+            )
+            state
+        }
+    }
+
     private fun validate(
         response: PairingResponse,
         expectedType: Int,
@@ -95,7 +131,7 @@ internal class AtvPairingManager(
         }
 
         require(response.status == 200L) {
-            "TV returned an unsuccessful status"
+            "TV returned unsuccessful status: ${response.status}"
         }
 
         require(response.messageType == expectedType) {
@@ -123,10 +159,7 @@ internal class AtvPairingManager(
 
             when (field.number) {
                 1, 2 -> {
-                    require(field.wireType == 0) {
-                        "Invalid pairing header"
-                    }
-
+                    require(field.wireType == 0)
                     val value = reader.readVarint()
 
                     if (field.number == 1) {
@@ -137,9 +170,7 @@ internal class AtvPairingManager(
                 }
 
                 11, 20, 30, 31, 40, 41 -> {
-                    require(field.wireType == 2) {
-                        "Invalid pairing message"
-                    }
+                    require(field.wireType == 2)
 
                     val payload = reader.readBytes()
                     messageType = field.number
@@ -155,10 +186,10 @@ internal class AtvPairingManager(
         }
 
         return PairingResponse(
-            version = version,
-            status = status,
-            messageType = messageType,
-            supportsHexSix = supportsHexSix
+            version,
+            status,
+            messageType,
+            supportsHexSix
         )
     }
 
@@ -171,10 +202,8 @@ internal class AtvPairingManager(
             val field = reader.nextField() ?: break
 
             when (field.number) {
-                2 -> {
-                    require(field.wireType == 2) {
-                        "Invalid output encoding"
-                    }
+                1 -> {
+                    require(field.wireType == 2)
 
                     val encoding = AtvProtoReader(
                         reader.readBytes()
