@@ -17,7 +17,72 @@ class NsyncRemotePlugin : Plugin() {
     @Volatile
     private var remoteSession: AtvRemoteControlSession? = null
 
+    // =====================================
+    // TV PROTECT CHECK
+    // =====================================
+
+    private fun checkTvProtection(call: PluginCall): Boolean {
+        return try {
+            ProtectMode.check()
+            false
+        } catch (error: Exception) {
+            call.reject(
+                error.message ?: "TV Protect Mode is enabled"
+            )
+            true
+        }
+    }
+
+    // =====================================
+    // ENABLE TV PROTECT
+    // =====================================
+
+    @PluginMethod
+    fun enableTvProtect(call: PluginCall) {
+        ProtectMode.enable()
+
+        disconnectRemoteInternal()
+        closePairing()
+
+        val result = JSObject()
+        result.put("protected", true)
+        result.put("message", "TV Protect enabled")
+
+        notifyListeners("tvProtectChanged", result)
+        call.resolve(result)
+    }
+
+    // =====================================
+    // DISABLE TV PROTECT
+    // =====================================
+
+    @PluginMethod
+    fun disableTvProtect(call: PluginCall) {
+        ProtectMode.disable()
+
+        val result = JSObject()
+        result.put("protected", false)
+        result.put("message", "TV Protect disabled")
+
+        notifyListeners("tvProtectChanged", result)
+        call.resolve(result)
+    }
+
+    // =====================================
+    // GET PROTECTION STATUS
+    // =====================================
+
+    @PluginMethod
+    fun getTvProtectStatus(call: PluginCall) {
+        val result = JSObject()
+        result.put("protected", ProtectMode.isEnabled())
+        call.resolve(result)
+    }
+
+    // =====================================
     // TV DISCOVERY
+    // =====================================
+
     @PluginMethod
     fun startDiscovery(call: PluginCall) {
         if (discoveryManager == null) {
@@ -34,18 +99,21 @@ class NsyncRemotePlugin : Plugin() {
                         data.put("name", name)
                         data.put("host", host)
                         data.put("port", port)
+
                         notifyListeners("tvFound", data)
                     }
 
                     override fun onTvLost(name: String) {
                         val data = JSObject()
                         data.put("name", name)
+
                         notifyListeners("tvLost", data)
                     }
 
                     override fun onError(message: String) {
                         val data = JSObject()
                         data.put("message", message)
+
                         notifyListeners("discoveryError", data)
                     }
                 }
@@ -56,16 +124,25 @@ class NsyncRemotePlugin : Plugin() {
         call.resolve()
     }
 
+    // =====================================
     // STOP DISCOVERY
+    // =====================================
+
     @PluginMethod
     fun stopDiscovery(call: PluginCall) {
         discoveryManager?.stopDiscovery()
         call.resolve()
     }
 
+    // =====================================
     // START PAIRING
+    // =====================================
+
     @PluginMethod
     fun startPairing(call: PluginCall) {
+
+        if (checkTvProtection(call)) return
+
         val host = call.getString("host")
 
         if (host.isNullOrBlank()) {
@@ -85,7 +162,20 @@ class NsyncRemotePlugin : Plugin() {
 
         Thread {
             try {
+                if (ProtectMode.isEnabled()) {
+                    throw IllegalStateException(
+                        "TV Protect Mode is enabled"
+                    )
+                }
+
                 connection.connect()
+
+                if (ProtectMode.isEnabled()) {
+                    connection.close()
+                    throw IllegalStateException(
+                        "TV Protect Mode enabled during pairing"
+                    )
+                }
 
                 val manager = AtvPairingManager(connection)
                 pairingManager = manager
@@ -112,6 +202,7 @@ class NsyncRemotePlugin : Plugin() {
 
             } catch (error: Exception) {
                 closePairing()
+
                 call.reject(
                     error.message ?: "TV pairing connection failed"
                 )
@@ -119,9 +210,15 @@ class NsyncRemotePlugin : Plugin() {
         }.start()
     }
 
+    // =====================================
     // FINISH PAIRING
+    // =====================================
+
     @PluginMethod
     fun finishPairing(call: PluginCall) {
+
+        if (checkTvProtection(call)) return
+
         val pin = call.getString("pin")
 
         if (pin.isNullOrBlank()) {
@@ -138,7 +235,20 @@ class NsyncRemotePlugin : Plugin() {
 
         Thread {
             try {
+                if (ProtectMode.isEnabled()) {
+                    throw IllegalStateException(
+                        "TV Protect Mode is enabled"
+                    )
+                }
+
                 val state = manager.finish(pin)
+
+                if (ProtectMode.isEnabled()) {
+                    closePairing()
+                    throw IllegalStateException(
+                        "TV Protect Mode enabled during pairing"
+                    )
+                }
 
                 val result = JSObject()
                 result.put("state", stateName(state))
@@ -150,16 +260,18 @@ class NsyncRemotePlugin : Plugin() {
                 notifyListeners("pairingState", result)
 
                 if (state is AtvPairingState.Paired) {
+
                     val certificate =
                         pairingConnection?.pairedCertificate()
                             ?: throw IllegalStateException(
-                                "Paired TV certificate is unavailable"
+                                "Paired TV certificate unavailable"
                             )
 
                     AtvCertificate(context)
                         .savePairedTvCertificate(certificate)
 
                     call.resolve(result)
+
                 } else {
                     call.reject(
                         (state as? AtvPairingState.Failed)?.reason
@@ -175,16 +287,25 @@ class NsyncRemotePlugin : Plugin() {
         }.start()
     }
 
+    // =====================================
     // CANCEL PAIRING
+    // =====================================
+
     @PluginMethod
     fun cancelPairing(call: PluginCall) {
         closePairing()
         call.resolve()
     }
 
+    // =====================================
     // CONNECT REMOTE
+    // =====================================
+
     @PluginMethod
     fun connectRemote(call: PluginCall) {
+
+        if (checkTvProtection(call)) return
+
         val host = call.getString("host")
 
         if (host.isNullOrBlank()) {
@@ -196,6 +317,12 @@ class NsyncRemotePlugin : Plugin() {
             var newSession: AtvRemoteControlSession? = null
 
             try {
+                if (ProtectMode.isEnabled()) {
+                    throw IllegalStateException(
+                        "TV Protect Mode is enabled"
+                    )
+                }
+
                 val certificate = AtvCertificate(context)
                     .loadPairedTvCertificate()
                     ?: throw IllegalStateException(
@@ -212,6 +339,13 @@ class NsyncRemotePlugin : Plugin() {
 
                 newSession = AtvRemoteControlSession(connection)
                 newSession.start()
+
+                if (ProtectMode.isEnabled()) {
+                    newSession.close()
+                    throw IllegalStateException(
+                        "TV Protect Mode enabled during connection"
+                    )
+                }
 
                 remoteSession = newSession
 
@@ -235,9 +369,15 @@ class NsyncRemotePlugin : Plugin() {
         }.start()
     }
 
+    // =====================================
     // SEND REMOTE KEY
+    // =====================================
+
     @PluginMethod
     fun sendKey(call: PluginCall) {
+
+        if (checkTvProtection(call)) return
+
         val keyCode = call.getInt("keyCode")
 
         if (keyCode == null || keyCode <= 0) {
@@ -247,9 +387,13 @@ class NsyncRemotePlugin : Plugin() {
 
         try {
             val session = remoteSession
-                ?: throw IllegalStateException("Connect to TV first")
+                ?: throw IllegalStateException(
+                    "Connect to TV first"
+                )
 
+            ProtectMode.check()
             session.sendKey(keyCode)
+
             call.resolve()
 
         } catch (error: Exception) {
@@ -259,9 +403,15 @@ class NsyncRemotePlugin : Plugin() {
         }
     }
 
+    // =====================================
     // SEND KEY DOWN
+    // =====================================
+
     @PluginMethod
     fun sendKeyDown(call: PluginCall) {
+
+        if (checkTvProtection(call)) return
+
         val keyCode = call.getInt("keyCode")
 
         if (keyCode == null || keyCode <= 0) {
@@ -271,9 +421,13 @@ class NsyncRemotePlugin : Plugin() {
 
         try {
             val session = remoteSession
-                ?: throw IllegalStateException("Connect to TV first")
+                ?: throw IllegalStateException(
+                    "Connect to TV first"
+                )
 
+            ProtectMode.check()
             session.sendKeyDown(keyCode)
+
             call.resolve()
 
         } catch (error: Exception) {
@@ -283,9 +437,15 @@ class NsyncRemotePlugin : Plugin() {
         }
     }
 
+    // =====================================
     // SEND KEY UP
+    // =====================================
+
     @PluginMethod
     fun sendKeyUp(call: PluginCall) {
+
+        if (checkTvProtection(call)) return
+
         val keyCode = call.getInt("keyCode")
 
         if (keyCode == null || keyCode <= 0) {
@@ -295,9 +455,13 @@ class NsyncRemotePlugin : Plugin() {
 
         try {
             val session = remoteSession
-                ?: throw IllegalStateException("Connect to TV first")
+                ?: throw IllegalStateException(
+                    "Connect to TV first"
+                )
 
+            ProtectMode.check()
             session.sendKeyUp(keyCode)
+
             call.resolve()
 
         } catch (error: Exception) {
@@ -307,9 +471,15 @@ class NsyncRemotePlugin : Plugin() {
         }
     }
 
+    // =====================================
     // OPEN APPS ON ANDROID TV
+    // =====================================
+
     @PluginMethod
     fun launchApp(call: PluginCall) {
+
+        if (checkTvProtection(call)) return
+
         val app = call.getString("app")
             ?.lowercase()
             ?.trim()
@@ -330,8 +500,11 @@ class NsyncRemotePlugin : Plugin() {
 
         try {
             val session = remoteSession
-                ?: throw IllegalStateException("Connect to TV first")
+                ?: throw IllegalStateException(
+                    "Connect to TV first"
+                )
 
+            ProtectMode.check()
             session.launchApp(appLink)
 
             val result = JSObject()
@@ -348,7 +521,10 @@ class NsyncRemotePlugin : Plugin() {
         }
     }
 
+    // =====================================
     // DISCONNECT REMOTE
+    // =====================================
+
     @PluginMethod
     fun disconnectRemote(call: PluginCall) {
         disconnectRemoteInternal()
@@ -364,22 +540,37 @@ class NsyncRemotePlugin : Plugin() {
         remoteSession = null
     }
 
+    // =====================================
     // PAIRING STATE
+    // =====================================
+
     private fun stateName(state: AtvPairingState): String {
         return when (state) {
             is AtvPairingState.Idle -> "idle"
             is AtvPairingState.Connecting -> "connecting"
-            is AtvPairingState.WaitingForRequestAck -> "waiting_request_ack"
-            is AtvPairingState.WaitingForOption -> "waiting_option"
-            is AtvPairingState.WaitingForConfigurationAck -> "waiting_configuration_ack"
+            is AtvPairingState.WaitingForRequestAck ->
+                "waiting_request_ack"
+
+            is AtvPairingState.WaitingForOption ->
+                "waiting_option"
+
+            is AtvPairingState.WaitingForConfigurationAck ->
+                "waiting_configuration_ack"
+
             is AtvPairingState.AwaitingPin -> "awaiting_pin"
-            is AtvPairingState.WaitingForSecretAck -> "waiting_secret_ack"
+
+            is AtvPairingState.WaitingForSecretAck ->
+                "waiting_secret_ack"
+
             is AtvPairingState.Paired -> "paired"
             is AtvPairingState.Failed -> "failed"
         }
     }
 
+    // =====================================
     // CLOSE PAIRING
+    // =====================================
+
     @Synchronized
     private fun closePairing() {
         try {
@@ -387,11 +578,19 @@ class NsyncRemotePlugin : Plugin() {
         } catch (_: Exception) {
         }
 
+        try {
+            pairingConnection?.close()
+        } catch (_: Exception) {
+        }
+
         pairingManager = null
         pairingConnection = null
     }
 
+    // =====================================
     // CLEANUP
+    // =====================================
+
     override fun handleOnDestroy() {
         disconnectRemoteInternal()
         closePairing()
