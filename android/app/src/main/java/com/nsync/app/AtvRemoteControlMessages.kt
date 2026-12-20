@@ -3,7 +3,6 @@ package com.nsync.app
 
 internal object AtvRemoteControlMessages {
 
-    // Android key codes
     const val KEYCODE_HOME = 3
     const val KEYCODE_BACK = 4
 
@@ -23,20 +22,23 @@ internal object AtvRemoteControlMessages {
     const val KEYCODE_MEDIA_PREVIOUS = 88
     const val KEYCODE_MUTE = 164
 
-    // RemoteMessage fields
     private const val FIELD_CONFIGURE = 1
     private const val FIELD_SET_ACTIVE = 2
     private const val FIELD_PING_RESPONSE = 9
     private const val FIELD_KEY_INJECT = 10
 
-    // Remote features
+    // App launch request in RemoteMessage
+    private const val FIELD_APP_LINK_LAUNCH_REQUEST = 90
+
     const val FEATURE_PING = 1L
     const val FEATURE_KEY = 2L
     const val FEATURE_IME = 4L
     const val FEATURE_POWER = 32L
     const val FEATURE_VOLUME = 64L
 
-    // Key directions
+    // Android TV Remote Protocol v2 APP_LINK feature
+    const val FEATURE_APP_LINK = 512L
+
     const val DIRECTION_START_LONG = 1
     const val DIRECTION_END_LONG = 2
     const val DIRECTION_SHORT = 3
@@ -50,9 +52,6 @@ internal object AtvRemoteControlMessages {
         }.toByteArray()
     }
 
-    /**
-     * Initial remote configuration response.
-     */
     fun configure(
         features: Long,
         model: String,
@@ -65,7 +64,7 @@ internal object AtvRemoteControlMessages {
         val deviceInfo = AtvProtoWriter().apply {
             writeString(1, model)
             writeString(2, manufacturer)
-            writeInt(3, 1L) // Android
+            writeInt(3, 1L)
             writeString(4, osVersion)
             writeString(5, appName)
             writeString(6, appVersion)
@@ -76,55 +75,29 @@ internal object AtvRemoteControlMessages {
             writeMessage(2, deviceInfo)
         }.toByteArray()
 
-        return remoteMessage(
-            FIELD_CONFIGURE,
-            payload
-        )
+        return remoteMessage(FIELD_CONFIGURE, payload)
     }
 
-    /**
-     * Activate negotiated remote features.
-     */
     fun setActive(features: Long): ByteArray {
-
         val payload = AtvProtoWriter().apply {
             writeInt(1, features)
         }.toByteArray()
 
-        return remoteMessage(
-            FIELD_SET_ACTIVE,
-            payload
-        )
+        return remoteMessage(FIELD_SET_ACTIVE, payload)
     }
 
-    /**
-     * Respond to the TV ping.
-     */
     fun pingResponse(value: Long): ByteArray {
-
         val payload = AtvProtoWriter().apply {
             writeInt(1, value)
         }.toByteArray()
 
-        return remoteMessage(
-            FIELD_PING_RESPONSE,
-            payload
-        )
+        return remoteMessage(FIELD_PING_RESPONSE, payload)
     }
 
-    /**
-     * Create a key event.
-     *
-     * Direction:
-     * 1 = key down
-     * 2 = key up
-     * 3 = short press
-     */
     fun keyEvent(
         keyCode: Int,
         direction: Int
     ): ByteArray {
-
         require(keyCode > 0) {
             "Invalid Android key code"
         }
@@ -138,30 +111,36 @@ internal object AtvRemoteControlMessages {
             writeInt(2, direction.toLong())
         }.toByteArray()
 
-        return remoteMessage(
-            FIELD_KEY_INJECT,
-            payload
-        )
+        return remoteMessage(FIELD_KEY_INJECT, payload)
     }
 
     fun keyPress(keyCode: Int): ByteArray {
-        return keyEvent(
-            keyCode,
-            DIRECTION_SHORT
-        )
+        return keyEvent(keyCode, DIRECTION_SHORT)
     }
 
     fun keyDown(keyCode: Int): ByteArray {
-        return keyEvent(
-            keyCode,
-            DIRECTION_START_LONG
-        )
+        return keyEvent(keyCode, DIRECTION_START_LONG)
     }
 
     fun keyUp(keyCode: Int): ByteArray {
-        return keyEvent(
-            keyCode,
-            DIRECTION_END_LONG
+        return keyEvent(keyCode, DIRECTION_END_LONG)
+    }
+
+    /**
+     * Ask Android TV to launch an app using its app link/package ID.
+     */
+    fun launchApp(appLink: String): ByteArray {
+        require(appLink.isNotBlank()) {
+            "App link cannot be empty"
+        }
+
+        val payload = AtvProtoWriter().apply {
+            writeString(1, appLink)
+        }.toByteArray()
+
+        return remoteMessage(
+            FIELD_APP_LINK_LAUNCH_REQUEST,
+            payload
         )
     }
 }
