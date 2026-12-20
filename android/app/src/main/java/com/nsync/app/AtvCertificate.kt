@@ -22,17 +22,22 @@ internal data class AtvIdentity(
 )
 
 internal class AtvCertificate(
-    context: Context
+    private val context: Context
 ) {
-    private val file = File(context.filesDir, "nsync-atv-identity.p12")
-    private val password = "NSYNC-local-identity".toCharArray()
+    private val file =
+        File(context.filesDir, "nsync-atv-identity.p12")
+
+    private val password =
+        "NSYNC-local-identity".toCharArray()
+
     private val alias = "nsync-client"
+
+    private val tvCertificateFile =
+        File(context.filesDir, "nsync-paired-tv.cer")
 
     @Synchronized
     fun loadOrCreate(): AtvIdentity {
-        if (file.exists()) {
-            return load()
-        }
+        if (file.exists()) return load()
 
         val identity = createIdentity()
         save(identity)
@@ -46,8 +51,6 @@ internal class AtvCertificate(
         val keyPair = generator.generateKeyPair()
 
         val now = System.currentTimeMillis()
-        val start = Date(now - 60_000)
-        val end = Date(now + 10L * 365 * 24 * 60 * 60 * 1000)
 
         val subject = X500Name(
             "CN=NSYNC-${UUID.randomUUID()}"
@@ -56,8 +59,8 @@ internal class AtvCertificate(
         val builder = JcaX509v3CertificateBuilder(
             subject,
             BigInteger(160, SecureRandom()),
-            start,
-            end,
+            Date(now - 60_000),
+            Date(now + 10L * 365 * 24 * 60 * 60 * 1000),
             subject,
             keyPair.public
         )
@@ -65,10 +68,8 @@ internal class AtvCertificate(
         val signer = JcaContentSignerBuilder("SHA256withRSA")
             .build(keyPair.private)
 
-        val certificateHolder = builder.build(signer)
-
         val certificate = JcaX509CertificateConverter()
-            .getCertificate(certificateHolder)
+            .getCertificate(builder.build(signer))
 
         certificate.verify(keyPair.public)
 
@@ -86,16 +87,16 @@ internal class AtvCertificate(
             arrayOf(identity.certificate)
         )
 
-        file.outputStream().use { output ->
-            store.store(output, password)
+        file.outputStream().use {
+            store.store(it, password)
         }
     }
 
     private fun load(): AtvIdentity {
         val store = KeyStore.getInstance("PKCS12")
 
-        file.inputStream().use { input ->
-            store.load(input, password)
+        file.inputStream().use {
+            store.load(it, password)
         }
 
         val privateKey = store.getKey(alias, password)
@@ -105,11 +106,52 @@ internal class AtvCertificate(
             as? X509Certificate
             ?: error("NSYNC certificate missing")
 
-        val publicKey = certificate.publicKey
-
         return AtvIdentity(
-            KeyPair(publicKey, privateKey as java.security.PrivateKey),
+            KeyPair(
+                certificate.publicKey,
+                privateKey as java.security.PrivateKey
+            ),
             certificate
         )
+    }
+
+    @Synchronized
+    fun savePairedTvCertificate(certificate: X509Certificate) {
+        certificate.checkValidity()
+
+        val tempFile = File(
+            context.filesDir,
+            "nsync-paired-tv.cer.tmp"
+        )
+
+        tempFile.writeBytes(certificate.encoded)
+
+        if (!tempFile.renameTo(tvCertificateFile)) {
+            tempFile.delete()
+            error("Could not save paired TV certificate")
+        }
+    }
+
+    @Synchronized
+    fun loadPairedTvCertificate(): X509Certificate? {
+        if (!tvCertificateFile.exists()) return null
+
+        return tvCertificateFile.inputStream().use {
+            val certificate = java.security.cert.CertificateFactory
+                .getInstance("X.509")
+                .generateCertificate(it) as X509Certificate
+
+            certificate.checkValidity()
+            certificate
+        }
+    }
+
+    @Synchronized
+    fun clearPairedTvCertificate() {
+        if (tvCertificateFile.exists()) {
+            check(tvCertificateFile.delete()) {
+                "Could not remove paired TV certificate"
+            }
+        }
     }
 }
