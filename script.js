@@ -3,35 +3,54 @@ const NativeRemote =
     window.Capacitor?.Plugins?.NsyncRemote ||
     window.Capacitor?.registerPlugin?.("NsyncRemote");
 
-const ipInput = document.getElementById("ip");
+// ELEMENTS
 const pinInput = document.getElementById("pin");
-
 const statusEl = document.getElementById("status");
 const toastEl = document.getElementById("toast");
-const pinPanel = document.getElementById("pinPanel");
-const connectionMessage = document.getElementById("connectionMessage");
 
-// TV DISCOVERY ELEMENTS
+const pinPanel = document.getElementById("pinPanel");
+const connectionMessage =
+    document.getElementById("connectionMessage");
+
 const findTVButton = document.getElementById("findTV");
 const scanMessage = document.getElementById("scanMessage");
 const tvList = document.getElementById("tvList");
 
+const connectButton = document.getElementById("connect");
+
+const selectedTVPanel =
+    document.getElementById("selectedTVPanel");
+
+const selectedTVName =
+    document.getElementById("selectedTVName");
+
+const selectedTVIP =
+    document.getElementById("selectedTVIP");
+
+const clearSelectionButton =
+    document.getElementById("clearSelection");
+
+
+// APP STATE
+let selectedTV = null;
+
 let pairingStarted = false;
 let paired = false;
 let remoteConnected = false;
-let currentTVIP = "";
 
 let discoveryListener = null;
 let discoveryErrorListener = null;
 let discoveryTimer = null;
+
 let discoveryRunning = false;
+let connecting = false;
 
 const discoveredTVs = new Map();
 
 
-// ===============================
-// TOAST MESSAGE
-// ===============================
+// =====================================
+// TOAST
+// =====================================
 
 function toast(message) {
     toastEl.textContent = message;
@@ -45,18 +64,18 @@ function toast(message) {
 }
 
 
-// ===============================
+// =====================================
 // IP VALIDATION
-// ===============================
+// =====================================
 
 function validIp(ip) {
     return /^(?:(?:25[0-5]|2[0-4]\d|1?\d?\d)\.){3}(?:25[0-5]|2[0-4]\d|1?\d?\d)$/.test(ip);
 }
 
 
-// ===============================
+// =====================================
 // STATUS
-// ===============================
+// =====================================
 
 function setStatus(message, color = "#ffb86b") {
     statusEl.textContent = message;
@@ -64,9 +83,9 @@ function setStatus(message, color = "#ffb86b") {
 }
 
 
-// ===============================
+// =====================================
 // NATIVE PLUGIN
-// ===============================
+// =====================================
 
 function getNativePlugin() {
     if (!NativeRemote) {
@@ -78,9 +97,9 @@ function getNativePlugin() {
 }
 
 
-// ===============================
+// =====================================
 // ANDROID KEY CODES
-// ===============================
+// =====================================
 
 const KEY_CODES = {
     up: 19,
@@ -96,11 +115,9 @@ const KEY_CODES = {
     back: 4,
 
     volumeup: 24,
-    "volume-up": 24,
     volup: 24,
 
     volumedown: 25,
-    "volume-down": 25,
     voldown: 25,
 
     power: 26,
@@ -109,10 +126,8 @@ const KEY_CODES = {
     play: 85,
     pause: 85,
     playpause: 85,
-    "play-pause": 85,
 
     stop: 86,
-
     next: 87,
     fwd: 90,
     forward: 90,
@@ -131,25 +146,93 @@ function normalizeCommand(command) {
 }
 
 function getKeyCode(command) {
-    const normalized = normalizeCommand(command);
-
-    if (KEY_CODES[normalized] !== undefined) {
-        return KEY_CODES[normalized];
-    }
-
-    return null;
+    return KEY_CODES[normalizeCommand(command)] ?? null;
 }
 
 
-// ===============================
-// TV DISCOVERY
-// ===============================
+// =====================================
+// SELECTED TV UI
+// =====================================
+
+function updateSelectedTVUI() {
+
+    if (selectedTV) {
+
+        selectedTVPanel.hidden = false;
+
+        selectedTVName.textContent =
+            selectedTV.name || "Android TV";
+
+        selectedTVIP.textContent =
+            selectedTV.host;
+
+        connectButton.disabled = false;
+
+        scanMessage.textContent =
+            "TV selected. Press Connect to continue.";
+
+    } else {
+
+        selectedTVPanel.hidden = true;
+
+        selectedTVName.textContent = "No TV selected";
+        selectedTVIP.textContent = "";
+
+        connectButton.disabled = true;
+
+        if (!discoveryRunning) {
+            scanMessage.textContent =
+                "Find your TV and select a device.";
+        }
+    }
+}
+
+
+// =====================================
+// SELECT TV
+// =====================================
+
+function selectTV(tv) {
+
+    if (!tv || !validIp(tv.host)) {
+        toast("Invalid TV address.");
+        return;
+    }
+
+    // Store only the selected device.
+    selectedTV = {
+        name: tv.name || "Android TV",
+        host: tv.host,
+        port: tv.port
+    };
+
+    updateSelectedTVUI();
+
+    // Update selected card appearance.
+    document.querySelectorAll(".tv-device").forEach(card => {
+        card.classList.toggle(
+            "selected",
+            card.dataset.host === selectedTV.host
+        );
+    });
+
+    toast("Selected " + selectedTV.name);
+
+    stopTVDiscovery();
+}
+
+
+// =====================================
+// RENDER DISCOVERED TV
+// =====================================
 
 function renderTV(tv) {
+
     if (!tv || !tv.host || !validIp(tv.host)) {
         return;
     }
 
+    // Avoid duplicate IP entries.
     if (discoveredTVs.has(tv.host)) {
         return;
     }
@@ -158,6 +241,7 @@ function renderTV(tv) {
 
     const item = document.createElement("div");
     item.className = "tv-device";
+    item.dataset.host = tv.host;
 
     const info = document.createElement("div");
     info.className = "tv-device-info";
@@ -172,20 +256,12 @@ function renderTV(tv) {
     info.appendChild(address);
 
     const selectButton = document.createElement("button");
+
     selectButton.type = "button";
     selectButton.textContent = "Select";
 
-    selectButton.addEventListener("click", async () => {
-        ipInput.value = tv.host;
-
-        toast("Selected " + (tv.name || "Android TV"));
-
-        await stopTVDiscovery();
-
-        scanMessage.textContent =
-            "TV selected. Press Connect to pair.";
-
-        ipInput.focus();
+    selectButton.addEventListener("click", () => {
+        selectTV(tv);
     });
 
     item.appendChild(info);
@@ -194,11 +270,17 @@ function renderTV(tv) {
     tvList.appendChild(item);
 
     scanMessage.textContent =
-        discoveredTVs.size + " compatible TV(s) found.";
+        discoveredTVs.size +
+        " compatible TV(s) found. Select your TV.";
 }
 
 
+// =====================================
+// STOP DISCOVERY
+// =====================================
+
 async function stopTVDiscovery() {
+
     clearTimeout(discoveryTimer);
 
     discoveryRunning = false;
@@ -216,17 +298,47 @@ async function stopTVDiscovery() {
 }
 
 
+// =====================================
+// REMOVE DISCOVERY LISTENERS
+// =====================================
+
+async function removeDiscoveryListeners() {
+
+    if (discoveryListener) {
+        await discoveryListener.remove();
+        discoveryListener = null;
+    }
+
+    if (discoveryErrorListener) {
+        await discoveryErrorListener.remove();
+        discoveryErrorListener = null;
+    }
+}
+
+
+// =====================================
+// FIND TV
+// =====================================
+
 async function findTVs() {
+
     const plugin = getNativePlugin();
 
-    if (!plugin || discoveryRunning) {
+    if (!plugin || discoveryRunning || connecting) {
         return;
     }
 
-    clearTimeout(discoveryTimer);
+    await stopTVDiscovery();
+
+    await removeDiscoveryListeners();
+
+    // Clear previous scan results and selection.
+    selectedTV = null;
+    discoveredTVs.clear();
 
     tvList.replaceChildren();
-    discoveredTVs.clear();
+
+    updateSelectedTVUI();
 
     discoveryRunning = true;
 
@@ -238,29 +350,19 @@ async function findTVs() {
 
     try {
 
-        // Remove old listeners
-        if (discoveryListener) {
-            await discoveryListener.remove();
-            discoveryListener = null;
-        }
-
-        if (discoveryErrorListener) {
-            await discoveryErrorListener.remove();
-            discoveryErrorListener = null;
-        }
-
-        // Listen for discovered TVs
         discoveryListener = await plugin.addListener(
             "tvFound",
             tv => {
-                renderTV(tv);
+                if (discoveryRunning) {
+                    renderTV(tv);
+                }
             }
         );
 
-        // Listen for discovery errors
         discoveryErrorListener = await plugin.addListener(
             "discoveryError",
             event => {
+
                 scanMessage.textContent =
                     event.message || "TV discovery failed.";
 
@@ -268,25 +370,29 @@ async function findTVs() {
             }
         );
 
-        // Start native discovery
         await plugin.startDiscovery();
 
         scanMessage.textContent =
-            "Scanning Wi-Fi network. Please wait...";
+            "Scanning Wi-Fi network...";
 
         discoveryTimer = setTimeout(async () => {
 
             await stopTVDiscovery();
 
             if (discoveredTVs.size === 0) {
+
                 scanMessage.textContent =
-                    "No compatible TV found. Check Wi-Fi or enter IP manually.";
+                    "No compatible TV found. Check Wi-Fi and try again.";
+
             } else {
+
                 scanMessage.textContent =
-                    discoveredTVs.size + " TV(s) found. Select your TV.";
+                    discoveredTVs.size +
+                    " TV(s) found. Select your TV.";
+
             }
 
-        }, 12000);
+        }, 15000);
 
     } catch (error) {
 
@@ -296,35 +402,155 @@ async function findTVs() {
             error.message || "Could not scan for TVs.";
 
         toast("TV discovery failed.");
-
     }
 }
 
 
-// Attach scan button
-if (findTVButton) {
-    findTVButton.addEventListener("click", findTVs);
-}
+// =====================================
+// FIND TV BUTTON
+// =====================================
+
+findTVButton.addEventListener("click", findTVs);
 
 
-// ===============================
+// =====================================
+// CLEAR SELECTED TV
+// =====================================
+
+clearSelectionButton.addEventListener("click", () => {
+
+    if (connecting) return;
+
+    selectedTV = null;
+
+    updateSelectedTVUI();
+
+    document.querySelectorAll(".tv-device").forEach(card => {
+        card.classList.remove("selected");
+    });
+
+    toast("TV selection cleared.");
+});
+
+
+// =====================================
+// CONNECT TO SELECTED TV
+// =====================================
+
+connectButton.addEventListener("click", async () => {
+
+    // Never use an unselected IP.
+    if (!selectedTV) {
+        toast("Please select a TV first.");
+        return;
+    }
+
+    if (connecting) return;
+
+    const plugin = getNativePlugin();
+
+    if (!plugin) return;
+
+    // Capture the exact selected device for this attempt.
+    const targetTV = {
+        name: selectedTV.name,
+        host: selectedTV.host,
+        port: selectedTV.port
+    };
+
+    if (!validIp(targetTV.host)) {
+        toast("Selected TV IP is invalid.");
+        return;
+    }
+
+    connecting = true;
+
+    connectButton.disabled = true;
+    findTVButton.disabled = true;
+
+    try {
+
+        pairingStarted = false;
+        paired = false;
+        remoteConnected = false;
+
+        pinPanel.hidden = true;
+        pinInput.value = "";
+
+        setStatus("CONNECTING...");
+
+        connectionMessage.textContent =
+            "Connecting to " + targetTV.name + "...";
+
+        // Always pair with the selected TV IP.
+        const result = await plugin.startPairing({
+            host: targetTV.host
+        });
+
+        if (result.state !== "awaiting_pin") {
+            throw new Error(
+                result.message || "Pairing initialization failed."
+            );
+        }
+
+        pairingStarted = true;
+
+        pinPanel.hidden = false;
+
+        setStatus("WAITING FOR PIN", "#63edbd");
+
+        connectionMessage.textContent =
+            "Enter the PIN shown on " + targetTV.name + ".";
+
+        toast("Pairing request sent to " + targetTV.name);
+
+    } catch (error) {
+
+        setStatus("CONNECTION FAILED");
+
+        connectionMessage.textContent =
+            error.message || "Could not connect to selected TV.";
+
+        toast(
+            error.message || "Pairing failed."
+        );
+
+    } finally {
+
+        connecting = false;
+
+        connectButton.disabled = !selectedTV;
+        findTVButton.disabled = false;
+
+    }
+
+});
+
+
+// =====================================
 // CONNECT REMOTE SESSION
-// ===============================
+// =====================================
 
-async function connectRemoteSession(ip) {
+async function connectRemoteSession(host) {
+
     const plugin = getNativePlugin();
 
     if (!plugin) {
         throw new Error("Native remote plugin unavailable.");
     }
 
+    // Guard against accidentally connecting to another IP.
+    if (!selectedTV || selectedTV.host !== host) {
+        throw new Error("Selected TV changed. Select the TV again.");
+    }
+
     setStatus("CONNECTING REMOTE...");
 
     connectionMessage.textContent =
-        "Opening secure Google TV remote connection...";
+        "Opening secure remote connection to selected TV...";
 
     const result = await plugin.connectRemote({
-        host: ip
+        host: selectedTV.host
     });
 
     if (!result || result.connected !== true) {
@@ -337,196 +563,130 @@ async function connectRemoteSession(ip) {
     setStatus("CONNECTED", "#63edbd");
 
     connectionMessage.textContent =
-        "NSYNC remote is connected to Google TV.";
+        "Connected to " + selectedTV.name + ".";
 
-    toast("Remote connected successfully.");
+    toast("Connected to " + selectedTV.name);
 }
 
 
-// ===============================
-// START PAIRING
-// ===============================
+// =====================================
+// VERIFY PIN
+// =====================================
 
-document.getElementById("connect").addEventListener("click", async () => {
+document.getElementById("verify").addEventListener(
+    "click",
+    async () => {
 
-    const ip = ipInput.value.trim();
+        const pin = pinInput.value.trim().toUpperCase();
 
-    if (!validIp(ip)) {
-        toast("Enter a valid TV IP address.");
-        return;
-    }
+        if (!/^[0-9A-F]{6}$/.test(pin)) {
+            toast("Enter the six-character hexadecimal PIN.");
+            return;
+        }
 
-    const plugin = getNativePlugin();
+        if (!pairingStarted || !selectedTV) {
+            toast("Select and connect to a TV first.");
+            return;
+        }
 
-    if (!plugin) return;
+        const plugin = getNativePlugin();
 
-    try {
+        if (!plugin) return;
 
-        currentTVIP = ip;
+        const targetHost = selectedTV.host;
 
-        setStatus("CONNECTING...");
+        try {
 
-        connectionMessage.textContent =
-            "Connecting to Google TV...";
-
-        pinPanel.hidden = true;
-
-        pairingStarted = false;
-        paired = false;
-        remoteConnected = false;
-
-        const result = await plugin.startPairing({
-            host: ip
-        });
-
-        if (result.state === "awaiting_pin") {
-
-            pairingStarted = true;
-
-            pinPanel.hidden = false;
-
-            setStatus("WAITING FOR PIN", "#63edbd");
+            setStatus("VERIFYING PIN...");
 
             connectionMessage.textContent =
-                "Enter the PIN displayed on your TV.";
+                "Verifying selected TV PIN...";
 
-            toast("TV pairing request sent.");
+            const result = await plugin.finishPairing({
+                pin: pin
+            });
 
-        } else {
+            if (result.state !== "paired") {
+                throw new Error(
+                    result.message || "PIN verification failed."
+                );
+            }
 
-            throw new Error(
-                result.message || "Pairing initialization failed"
+            pairingStarted = false;
+
+            pinPanel.hidden = true;
+            pinInput.value = "";
+
+            setStatus("PAIRED", "#63edbd");
+
+            connectionMessage.textContent =
+                "Pairing successful. Connecting remote...";
+
+            toast("TV paired successfully.");
+
+            // Connect only to the same selected IP.
+            await connectRemoteSession(targetHost);
+
+        } catch (error) {
+
+            setStatus("CONNECTION FAILED");
+
+            connectionMessage.textContent =
+                error.message || "Could not connect remote.";
+
+            toast(
+                error.message || "Pairing or connection failed."
             );
 
         }
-
-    } catch (error) {
-
-        setStatus("CONNECTION FAILED");
-
-        connectionMessage.textContent =
-            error.message || "Could not connect to TV.";
-
-        toast(error.message || "Pairing failed.");
-
     }
-
-});
-
-
-// ===============================
-// VERIFY PIN
-// ===============================
-
-document.getElementById("verify").addEventListener("click", async () => {
-
-    const pin = pinInput.value.trim().toUpperCase();
-
-    if (!/^[0-9A-F]{6}$/.test(pin)) {
-        toast("Enter the six-character hexadecimal PIN.");
-        return;
-    }
-
-    if (!pairingStarted) {
-        toast("Connect to TV first.");
-        return;
-    }
-
-    const plugin = getNativePlugin();
-
-    if (!plugin) return;
-
-    try {
-
-        setStatus("VERIFYING PIN...");
-
-        connectionMessage.textContent =
-            "Verifying TV PIN...";
-
-        const result = await plugin.finishPairing({
-            pin: pin
-        });
-
-        if (result.state !== "paired") {
-            throw new Error(
-                result.message || "PIN verification failed"
-            );
-        }
-
-        pairingStarted = false;
-
-        pinPanel.hidden = true;
-        pinInput.value = "";
-
-        setStatus("PAIRED", "#63edbd");
-
-        connectionMessage.textContent =
-            "Pairing successful. Connecting remote...";
-
-        toast("TV paired successfully.");
-
-        await connectRemoteSession(currentTVIP);
-
-    } catch (error) {
-
-        setStatus("CONNECTION FAILED");
-
-        connectionMessage.textContent =
-            error.message || "Could not connect remote.";
-
-        toast(
-            error.message ||
-            "Pairing or remote connection failed."
-        );
-
-    }
-
-});
+);
 
 
-// ===============================
+// =====================================
 // CANCEL PAIRING
-// ===============================
+// =====================================
 
-document.getElementById("cancelPairing").addEventListener("click", async () => {
+document.getElementById("cancelPairing").addEventListener(
+    "click",
+    async () => {
 
-    const plugin = getNativePlugin();
+        const plugin = getNativePlugin();
 
-    if (!plugin) return;
+        if (!plugin) return;
 
-    try {
+        try {
 
-        await plugin.cancelPairing();
+            await plugin.cancelPairing();
 
-        pairingStarted = false;
-        paired = false;
-        remoteConnected = false;
+            pairingStarted = false;
+            paired = false;
+            remoteConnected = false;
 
-        pinPanel.hidden = true;
-        pinInput.value = "";
+            pinPanel.hidden = true;
+            pinInput.value = "";
 
-        setStatus("NOT CONNECTED");
+            setStatus("NOT CONNECTED");
 
-        connectionMessage.textContent =
-            "Pairing cancelled.";
+            connectionMessage.textContent =
+                "Pairing cancelled. Select a TV to reconnect.";
 
-        toast("Pairing cancelled.");
+            toast("Pairing cancelled.");
 
-    } catch (error) {
+        } catch (error) {
 
-        toast(
-            error.message ||
-            "Could not cancel pairing."
-        );
+            toast(
+                error.message || "Could not cancel pairing."
+            );
 
+        }
     }
+);
 
-});
 
-
-// ===============================
+// =====================================
 // PIN INPUT FILTER
-// ===============================
+// =====================================
 
 pinInput.addEventListener("input", () => {
 
@@ -538,14 +698,14 @@ pinInput.addEventListener("input", () => {
 });
 
 
-// ===============================
+// =====================================
 // SEND REMOTE KEY
-// ===============================
+// =====================================
 
 async function sendRemoteKey(command) {
 
-    if (!paired || !remoteConnected) {
-        toast("Connect your TV first.");
+    if (!selectedTV || !paired || !remoteConnected) {
+        toast("Connect your selected TV first.");
         return;
     }
 
@@ -572,36 +732,35 @@ async function sendRemoteKey(command) {
 
         setStatus("REMOTE DISCONNECTED");
 
+        connectionMessage.textContent =
+            "Remote connection lost. Reconnect to your selected TV.";
+
         toast(
-            error.message ||
-            "Remote command failed."
+            error.message || "Remote command failed."
         );
 
     }
-
 }
 
 
-// ===============================
+// =====================================
 // REMOTE BUTTON EVENTS
-// ===============================
+// =====================================
 
 document.querySelectorAll("[data-cmd]").forEach(button => {
 
     button.addEventListener("click", async () => {
 
-        const command = button.dataset.cmd;
-
-        await sendRemoteKey(command);
+        await sendRemoteKey(button.dataset.cmd);
 
     });
 
 });
 
 
-// ===============================
+// =====================================
 // QUICK APP LAUNCH
-// ===============================
+// =====================================
 
 const APP_NAMES = {
     youtube: "YouTube",
@@ -614,8 +773,8 @@ document.querySelectorAll("[data-app]").forEach(button => {
 
     button.addEventListener("click", async () => {
 
-        if (!paired || !remoteConnected) {
-            toast("Connect your TV first.");
+        if (!selectedTV || !paired || !remoteConnected) {
+            toast("Connect your selected TV first.");
             return;
         }
 
@@ -644,8 +803,7 @@ document.querySelectorAll("[data-app]").forEach(button => {
         } catch (error) {
 
             toast(
-                error.message ||
-                "Could not open " + appName
+                error.message || "Could not open " + appName
             );
 
         }
@@ -655,9 +813,9 @@ document.querySelectorAll("[data-app]").forEach(button => {
 });
 
 
-// ===============================
-// DISCONNECT ON PAGE EXIT
-// ===============================
+// =====================================
+// PAGE EXIT
+// =====================================
 
 window.addEventListener("pagehide", () => {
 
@@ -666,3 +824,11 @@ window.addEventListener("pagehide", () => {
     }
 
 });
+
+
+// =====================================
+// INITIAL UI
+// =====================================
+
+updateSelectedTVUI();
+setStatus("NOT CONNECTED");
