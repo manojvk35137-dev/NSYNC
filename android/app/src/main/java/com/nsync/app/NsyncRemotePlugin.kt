@@ -7,11 +7,15 @@ import com.getcapacitor.PluginMethod
 import com.getcapacitor.annotation.CapacitorPlugin
 import com.getcapacitor.JSObject
 
+@CapacitorPlugin(name = "NsyncRemote")
 class NsyncRemotePlugin : Plugin() {
 
     private var discoveryManager: TvDiscoveryManager? = null
     private var pairingConnection: AtvTlsConnection? = null
     private var pairingManager: AtvPairingManager? = null
+
+    @Volatile
+    private var remoteSession: AtvRemoteControlSession? = null
 
     @PluginMethod
     fun startDiscovery(call: PluginCall) {
@@ -105,7 +109,6 @@ class NsyncRemotePlugin : Plugin() {
 
             } catch (error: Exception) {
                 closePairing()
-
                 call.reject(
                     error.message ?: "TV pairing connection failed"
                 )
@@ -143,6 +146,14 @@ class NsyncRemotePlugin : Plugin() {
                 notifyListeners("pairingState", result)
 
                 if (state is AtvPairingState.Paired) {
+                    val certificate = pairingConnection?.pairedCertificate()
+                        ?: throw IllegalStateException(
+                            "Paired TV certificate is unavailable"
+                        )
+
+                    AtvCertificate(context)
+                        .savePairedTvCertificate(certificate)
+
                     call.resolve(result)
                 } else {
                     call.reject(
@@ -163,6 +174,136 @@ class NsyncRemotePlugin : Plugin() {
     fun cancelPairing(call: PluginCall) {
         closePairing()
         call.resolve()
+    }
+
+    @PluginMethod
+    fun connectRemote(call: PluginCall) {
+        val host = call.getString("host")
+
+        if (host.isNullOrBlank()) {
+            call.reject("TV IP address is required")
+            return
+        }
+
+        Thread {
+            var newSession: AtvRemoteControlSession? = null
+
+            try {
+                val certificate = AtvCertificate(context)
+                    .loadPairedTvCertificate()
+                    ?: throw IllegalStateException(
+                        "TV is not paired. Pair the TV first."
+                    )
+
+                disconnectRemoteInternal()
+
+                val connection = AtvRemoteControlConnection(
+                    context = context,
+                    host = host,
+                    pairedTvCertificate = certificate
+                )
+
+                newSession = AtvRemoteControlSession(connection)
+                newSession.start()
+
+                remoteSession = newSession
+
+                val result = JSObject()
+                result.put("connected", true)
+                result.put("host", host)
+
+                notifyListeners("remoteConnected", result)
+                call.resolve(result)
+
+            } catch (error: Exception) {
+                try {
+                    newSession?.close()
+                } catch (_: Exception) {
+                }
+
+                call.reject(
+                    error.message ?: "Remote connection failed"
+                )
+            }
+        }.start()
+    }
+
+    @PluginMethod
+    fun sendKey(call: PluginCall) {
+        val keyCode = call.getInt("keyCode")
+
+        if (keyCode == null || keyCode <= 0) {
+            call.reject("Valid Android keyCode is required")
+            return
+        }
+
+        try {
+            val session = remoteSession
+                ?: throw IllegalStateException("Connect to TV first")
+
+            session.sendKey(keyCode)
+            call.resolve()
+
+        } catch (error: Exception) {
+            call.reject(error.message ?: "Could not send remote key")
+        }
+    }
+
+    @PluginMethod
+    fun sendKeyDown(call: PluginCall) {
+        val keyCode = call.getInt("keyCode")
+
+        if (keyCode == null || keyCode <= 0) {
+            call.reject("Valid Android keyCode is required")
+            return
+        }
+
+        try {
+            val session = remoteSession
+                ?: throw IllegalStateException("Connect to TV first")
+
+            session.sendKeyDown(keyCode)
+            call.resolve()
+
+        } catch (error: Exception) {
+            call.reject(error.message ?: "Could not send key down")
+        }
+    }
+
+    @PluginMethod
+    fun sendKeyUp(call: PluginCall) {
+        val keyCode = call.getInt("keyCode")
+
+        if (keyCode == null || keyCode <= 0) {
+            call.reject("Valid Android keyCode is required")
+            return
+        }
+
+        try {
+            val session = remoteSession
+                ?: throw IllegalStateException("Connect to TV first")
+
+            session.sendKeyUp(keyCode)
+            call.resolve()
+
+        } catch (error: Exception) {
+            call.reject(error.message ?: "Could not send key up")
+        }
+    }
+
+    @PluginMethod
+    fun disconnectRemote(call: PluginCall) {
+        disconnectRemoteInternal()
+        call.resolve()
+    }
+
+    private fun disconnectRemoteInternal() {
+        try {
+            remoteSession?.close()
+        } catch (_: Exception) {
+        }
+
+        remoteSession = null
     }
 
     private fun stateName(state: AtvPairingState): String {
@@ -191,9 +332,12 @@ class NsyncRemotePlugin : Plugin() {
     }
 
     override fun handleOnDestroy() {
+        disconnectRemoteInternal()
         closePairing()
+
         discoveryManager?.stopDiscovery()
         discoveryManager = null
+
         super.handleOnDestroy()
     }
 }
