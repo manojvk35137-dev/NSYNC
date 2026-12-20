@@ -50,9 +50,19 @@ internal object AtvRemoteMessages {
     }
 
     fun pairingOption(): ByteArray {
+        val encoding = createEncoding()
+
         val payload = AtvProtoWriter().apply {
-            writeMessage(1, createEncoding())
+
+            // Input encodings
+            writeMessage(1, encoding)
+
+            // Output encodings
+            writeMessage(2, encoding)
+
+            // Preferred role
             writeInt(3, ROLE_INPUT)
+
         }.toByteArray()
 
         return wrap(FIELD_PAIRING_OPTION, payload)
