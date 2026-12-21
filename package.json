@@ -4,13 +4,14 @@
   "version": "1.0.0",
   "private": true,
   "scripts": {
-    "build": "mkdir -p www && cp index.html style.css script.js www/"
+    "build": "rm -rf www && mkdir -p www && cp index.html style.css www/ && esbuild script.js --bundle --platform=browser --format=iife --outfile=www/script.js"
   },
   "dependencies": {
     "@capacitor/core": "^7.4.3"
   },
   "devDependencies": {
     "@capacitor/cli": "^7.4.3",
-    "@capacitor/android": "^7.4.3"
+    "@capacitor/android": "^7.4.3",
+    "esbuild": "^0.25.0"
   }
 }
