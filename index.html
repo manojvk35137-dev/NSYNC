@@ -15,55 +15,103 @@
 --muted:#91a0ba;--border:rgba(255,255,255,.09);
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{width:100%;height:100%;margin:0;overflow:hidden!important;overscroll-behavior:none;background:var(--bg);color:var(--text);font-family:Inter,system-ui,Arial,sans-serif}
+html,body{
+width:100%;height:100%;margin:0;overflow:hidden!important;
+overscroll-behavior:none;background:var(--bg);color:var(--text);
+font-family:Inter,system-ui,Arial,sans-serif
+}
 body{position:fixed;inset:0}
 button,input{font:inherit}
 button{color:inherit;cursor:pointer}
-.app{position:fixed;inset:0;width:100%;height:100dvh;display:flex;flex-direction:column;overflow:hidden;background:radial-gradient(ellipse at 15% 0%,rgba(43,105,220,.14),transparent 42%),var(--bg)}
-.header{height:62px;min-height:62px;flex-shrink:0;padding:7px 13px;display:flex;align-items:center;justify-content:space-between;gap:6px;background:#0a1222;border-bottom:1px solid var(--border);z-index:5}
+.app{
+position:fixed;inset:0;width:100%;height:100dvh;
+display:flex;flex-direction:column;overflow:hidden;
+background:radial-gradient(ellipse at 15% 0%,rgba(43,105,220,.14),transparent 42%),var(--bg)
+}
+.header{
+height:62px;min-height:62px;flex-shrink:0;padding:7px 13px;
+display:flex;align-items:center;justify-content:space-between;gap:6px;
+background:#0a1222;border-bottom:1px solid var(--border);z-index:5
+}
 .brand{display:flex;align-items:center;gap:9px}
-.brand-logo{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;font-size:21px;font-weight:900;background:linear-gradient(140deg,#4385ff,#2250b7)}
+.brand-logo{
+width:38px;height:38px;border-radius:12px;display:grid;
+place-items:center;font-size:21px;font-weight:900;
+background:linear-gradient(140deg,#4385ff,#2250b7)
+}
 .brand h1{font-size:16px;letter-spacing:2px;margin:0}
 .brand p{font-size:8px;color:var(--muted);letter-spacing:1.5px;margin:3px 0 0}
 .header-status{display:flex;align-items:center;gap:5px;font-size:9px;color:#c5d0e4;white-space:nowrap}
-.status-dot{width:7px;height:7px;border-radius:50%;background:#65748e}
-.protect-header{display:flex;align-items:center;gap:4px;margin-left:4px;padding-left:7px;border-left:1px solid var(--border);font-size:8px;color:var(--muted)}
+.status-dot{width:7px;height:7px;border-radius:50%;background:#65748e;flex-shrink:0}
+.protect-header{
+display:flex;align-items:center;gap:4px;margin-left:4px;
+padding-left:7px;border-left:1px solid var(--border);
+font-size:8px;color:var(--muted)
+}
 .switch{position:relative;width:32px;height:18px;display:inline-block;flex-shrink:0}
 .switch input{opacity:0;width:0;height:0}
 .slider{position:absolute;inset:0;border-radius:30px;background:#35435b}
-.slider:before{content:"";position:absolute;width:12px;height:12px;left:3px;top:3px;border-radius:50%;background:white;transition:.2s}
+.slider:before{
+content:"";position:absolute;width:12px;height:12px;left:3px;top:3px;
+border-radius:50%;background:white;transition:.2s
+}
 .switch input:checked+.slider{background:var(--blue)}
 .switch input:checked+.slider:before{transform:translateX(14px)}
 .main-area{flex:1;min-height:0;overflow:hidden!important;position:relative}
-.page-view{display:none;width:100%;height:100%;min-height:0;padding:10px 11px 7px;overflow:hidden!important;overscroll-behavior:none;touch-action:pan-x}
+.page-view{
+display:none;width:100%;height:100%;min-height:0;padding:10px 11px 7px;
+overflow:hidden!important;overscroll-behavior:none;touch-action:pan-x
+}
 .page-view.active{display:flex;flex-direction:column;gap:8px}
 .page-heading{flex-shrink:0}
 .eyebrow{font-size:8px;letter-spacing:1.8px;font-weight:850;color:var(--cyan)}
 .page-heading h2{font-size:21px;letter-spacing:-.6px;margin:3px 0}
 .page-heading p{font-size:10px;color:var(--muted);margin:0;line-height:1.4}
-.panel{padding:10px;border-radius:16px;border:1px solid var(--border);background:linear-gradient(145deg,rgba(25,39,64,.97),rgba(13,22,39,.98));min-height:0;flex-shrink:0}
+.panel{
+padding:10px;border-radius:16px;border:1px solid var(--border);
+background:linear-gradient(145deg,rgba(25,39,64,.97),rgba(13,22,39,.98));
+min-height:0;flex-shrink:0
+}
 .section-heading{display:flex;align-items:center;justify-content:space-between;gap:7px;margin-bottom:7px}
 .section-heading h3{font-size:12px;margin:0}
 .section-heading>span{color:var(--cyan)}
-.primary-btn,.secondary-btn,.small-btn{border:0;border-radius:11px;min-height:36px;padding:0 13px;font-size:11px;font-weight:800}
+.primary-btn,.secondary-btn,.small-btn{
+border:0;border-radius:11px;min-height:36px;padding:0 13px;
+font-size:11px;font-weight:800
+}
 .primary-btn{background:linear-gradient(110deg,#3478f6,#2860cf);color:white}
 .secondary-btn{background:#23334f;border:1px solid var(--border)}
-.small-btn{min-height:31px;padding:0 10px;background:rgba(54,217,245,.1);border:1px solid rgba(54,217,245,.25);color:#a7edff;font-size:9px}
+.small-btn{
+min-height:31px;padding:0 10px;background:rgba(54,217,245,.1);
+border:1px solid rgba(54,217,245,.25);color:#a7edff;font-size:9px
+}
 .full-btn{width:100%;margin-top:6px}
 button:active{transform:scale(.97)}
 button:disabled{opacity:.4}
-input[type=text]{width:100%;height:36px;margin-top:6px;padding:0 10px;background:#091323;border:1px solid #2b3d5c;border-radius:10px;color:white;outline:none;font-size:11px}
+input[type=text]{
+width:100%;height:36px;margin-top:6px;padding:0 10px;
+background:#091323;border:1px solid #2b3d5c;border-radius:10px;
+color:white;outline:none;font-size:11px
+}
 input:focus{border-color:var(--blue)}
 .info-text{font-size:9px;color:var(--muted);line-height:1.5;margin:6px 0}
 .empty-state{padding:8px;text-align:center;color:var(--muted);font-size:10px}
-.empty-state span{font-size:21px}
 
 /* HOME */
-.hero-section{min-height:125px;flex-shrink:0;padding:13px;display:flex;align-items:center;justify-content:space-between;border:1px solid rgba(94,153,255,.2);border-radius:19px;background:radial-gradient(circle at 90% 40%,rgba(54,217,245,.17),transparent 35%),linear-gradient(130deg,#172a4b,#10182c)}
+.hero-section{
+min-height:125px;flex-shrink:0;padding:13px;display:flex;
+align-items:center;justify-content:space-between;
+border:1px solid rgba(94,153,255,.2);border-radius:19px;
+background:radial-gradient(circle at 90% 40%,rgba(54,217,245,.17),transparent 35%),linear-gradient(130deg,#172a4b,#10182c)
+}
 .hero-section h2{font-size:clamp(22px,6vw,29px);line-height:1.08;margin:7px 0}
 .hero-section h2 span{color:var(--cyan)}
 .hero-section p{font-size:10px;color:#aab9d3;margin:0 0 9px}
-.hero-visual{width:62px;height:52px;flex-shrink:0;margin-left:5px;border:3px solid rgba(85,190,255,.7);border-radius:10px;display:grid;place-items:center;color:var(--cyan);font-size:16px;font-weight:900}
+.hero-visual{
+width:62px;height:52px;flex-shrink:0;margin-left:5px;
+border:3px solid rgba(85,190,255,.7);border-radius:10px;
+display:grid;place-items:center;color:var(--cyan);font-size:16px;font-weight:900
+}
 .home-device{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .home-device h3{font-size:12px;margin:4px 0}
 .home-device p{font-size:9px;color:var(--muted);margin:0}
@@ -75,10 +123,20 @@ input:focus{border-color:var(--blue)}
 .add-app-form h4{font-size:11px;margin:0}
 .add-app-help{font-size:8px;color:var(--muted);line-height:1.4;margin:5px 0 0}
 .added-app-list{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin-top:7px}
-.added-app{position:relative;min-width:0;display:flex;align-items:center;flex-direction:column;gap:4px;padding:7px 3px;border:1px solid var(--border);border-radius:10px;background:#172640}
-.app-symbol{width:25px;height:25px;display:grid;place-items:center;border-radius:8px;background:#203b61;color:var(--cyan);font-weight:900}
+.added-app{
+position:relative;min-width:0;display:flex;align-items:center;
+flex-direction:column;gap:4px;padding:7px 3px;
+border:1px solid var(--border);border-radius:10px;background:#172640
+}
+.app-symbol{
+width:25px;height:25px;display:grid;place-items:center;
+border-radius:8px;background:#203b61;color:var(--cyan);font-weight:900
+}
 .app-name{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:8px}
-.remove-app{position:absolute;right:2px;top:2px;width:17px;height:17px;border:0;border-radius:50%;background:#492334;color:#ff9aaa;font-size:11px;padding:0}
+.remove-app{
+position:absolute;right:2px;top:2px;width:17px;height:17px;
+border:0;border-radius:50%;background:#492334;color:#ff9aaa;font-size:11px;padding:0
+}
 
 /* DEVICES */
 .device-list{max-height:75px;overflow:hidden}
@@ -89,35 +147,70 @@ input:focus{border-color:var(--blue)}
 .manual-connect h3{font-size:11px;margin:0}
 .tv-icon{font-size:22px}
 
-/* REMOTE STANDARD SIZE */
+/* REMOTE */
 #remoteControlsWrap{display:flex;flex-direction:column;gap:10px;min-height:0;flex:1}
 .mouse-launch-row{display:flex;justify-content:flex-end;flex-shrink:0}
-.mouse-launch-btn{display:flex;align-items:center;gap:7px;padding:6px 10px;border:1px solid rgba(54,217,245,.32);border-radius:12px;background:linear-gradient(135deg,rgba(54,217,245,.15),rgba(67,133,255,.13));font-size:9px;font-weight:850}
-.mouse-launch-icon{width:26px;height:26px;display:grid;place-items:center;border-radius:8px;background:linear-gradient(145deg,#36d9f5,#4385ff);color:#07111f}
+.mouse-launch-btn{
+display:flex;align-items:center;gap:7px;padding:6px 10px;
+border:1px solid rgba(54,217,245,.32);border-radius:12px;
+background:linear-gradient(135deg,rgba(54,217,245,.15),rgba(67,133,255,.13));
+font-size:9px;font-weight:850
+}
+.mouse-launch-icon{
+width:26px;height:26px;display:grid;place-items:center;
+border-radius:8px;background:linear-gradient(145deg,#36d9f5,#4385ff);color:#07111f
+}
 .mouse-launch-icon svg{width:17px;height:17px}
 .remote-panel{padding:13px;flex:1;display:flex;flex-direction:column;justify-content:space-around;min-height:0}
 .remote-top{display:flex;align-items:center;justify-content:space-around;gap:12px;margin-bottom:7px}
-.remote-button{width:55px;height:49px;border-radius:14px;border:1px solid rgba(129,158,205,.16);background:linear-gradient(145deg,#263956,#14223a);display:inline-flex;align-items:center;justify-content:center;flex-direction:column;gap:2px;font-size:21px;box-shadow:0 4px 9px rgba(0,0,0,.18)}
+.remote-button{
+width:55px;height:49px;border-radius:14px;
+border:1px solid rgba(129,158,205,.16);
+background:linear-gradient(145deg,#263956,#14223a);
+display:inline-flex;align-items:center;justify-content:center;
+flex-direction:column;gap:2px;font-size:21px;
+box-shadow:0 4px 9px rgba(0,0,0,.18)
+}
 .remote-button small{font-size:8px;color:#a9bdd9;font-weight:800}
 .remote-top .remote-button{width:61px;height:54px;font-size:23px}
 .remote-top .remote-button small{font-size:9px}
 .power-button{border-color:rgba(255,82,107,.3);background:linear-gradient(145deg,#482537,#261d32)}
 .power-circle-icon{position:relative;width:23px;height:23px;border:2px solid #ff526b;border-top-color:transparent;border-radius:50%}
 .power-line{position:absolute;width:2px;height:13px;left:50%;top:-4px;transform:translateX(-50%);background:#ff526b}
-.dpad{width:190px;height:190px;min-width:190px;min-height:190px;max-width:190px;max-height:190px;margin:0 auto 8px;position:relative;border-radius:50%;background:radial-gradient(circle,#243a5d,#111c30);border:1px solid rgba(123,165,229,.2);box-shadow:inset 0 0 20px rgba(0,0,0,.3),0 8px 20px rgba(0,0,0,.18)}
+.dpad{
+width:190px;height:190px;min-width:190px;min-height:190px;
+max-width:190px;max-height:190px;margin:0 auto 8px;
+position:relative;border-radius:50%;
+background:radial-gradient(circle,#243a5d,#111c30);
+border:1px solid rgba(123,165,229,.2);
+box-shadow:inset 0 0 20px rgba(0,0,0,.3),0 8px 20px rgba(0,0,0,.18)
+}
 .dpad .remote-button{position:absolute;width:54px;height:49px;border-radius:14px;font-size:20px}
 .dpad-up{top:7px;left:50%;transform:translateX(-50%)}
 .dpad-down{bottom:7px;left:50%;transform:translateX(-50%)}
 .dpad-left{left:7px;top:50%;transform:translateY(-50%)}
 .dpad-right{right:7px;top:50%;transform:translateY(-50%)}
-.dpad .dpad-ok{width:67px;height:67px;top:50%;left:50%;transform:translate(-50%,-50%);border-radius:50%;background:linear-gradient(145deg,#4385ff,#2459bb);font-size:15px;font-weight:900;border-color:rgba(130,180,255,.5)}
-.remote-control-row,.media-controls{display:flex;align-items:center;justify-content:space-around;gap:10px;margin-top:8px}
+.dpad .dpad-ok{
+width:67px;height:67px;top:50%;left:50%;
+transform:translate(-50%,-50%);border-radius:50%;
+background:linear-gradient(145deg,#4385ff,#2459bb);
+font-size:15px;font-weight:900;border-color:rgba(130,180,255,.5)
+}
+.remote-control-row,.media-controls{
+display:flex;align-items:center;justify-content:space-around;gap:10px;margin-top:8px
+}
 .remote-control-row .remote-button{width:64px;height:50px;font-size:22px}
 .remote-control-row .remote-button small{font-size:9px}
 .media-controls .remote-button{width:58px;height:42px;font-size:19px}
 .quick-apps{padding:10px;flex-shrink:0}
 .remote-apps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
-.app-tile{min-width:0;height:53px;border-radius:12px;border:1px solid var(--border);background:linear-gradient(145deg,#1b2942,#121d31);display:flex;align-items:center;justify-content:center;flex-direction:column;gap:4px;font-size:9px;font-weight:750}
+.app-tile{
+min-width:0;height:53px;border-radius:12px;
+border:1px solid var(--border);
+background:linear-gradient(145deg,#1b2942,#121d31);
+display:flex;align-items:center;justify-content:center;
+flex-direction:column;gap:4px;font-size:9px;font-weight:750
+}
 .app-icon{width:24px;height:24px;display:grid;place-items:center;border-radius:8px;font-size:15px;font-weight:900}
 .youtube-icon{background:#e52235}
 .netflix-icon{color:#ff3348;background:#291621;font-size:17px}
@@ -129,25 +222,66 @@ input:focus{border-color:var(--blue)}
 .mouse-panel-head{display:flex;align-items:center;justify-content:space-between;flex-shrink:0}
 .mouse-panel-head h3{font-size:13px;margin:3px 0 0}
 .mouse-back{padding:8px 10px;border:1px solid var(--border);border-radius:9px;background:#1b2942;font-size:9px;font-weight:800}
-.mouse-pad{flex:1;min-height:130px;max-height:300px;position:relative;overflow:hidden;border:1px solid rgba(54,217,245,.25);border-radius:17px;background:radial-gradient(circle at 50% 40%,rgba(54,217,245,.13),transparent 60%),linear-gradient(145deg,#15243b,#0b1425);display:grid;place-items:center;touch-action:none;user-select:none}
-.mouse-pad:before{content:"";position:absolute;inset:10px;border:1px dashed rgba(144,190,230,.13);border-radius:12px;pointer-events:none}
+.mouse-status-row{
+display:flex;align-items:center;gap:8px;min-height:34px;
+padding:6px 9px;border-radius:10px;background:rgba(255,255,255,.04);
+font-size:9px;color:var(--muted);flex-shrink:0
+}
+#mouseConnectBtn{margin-left:auto}
+#mouseStatusDot.connected{background:#35df91;box-shadow:0 0 9px rgba(53,223,145,.7)}
+#mouseStatusDot.disconnected{background:#ff647b}
+.mouse-pad{
+flex:1;min-height:130px;max-height:300px;position:relative;overflow:hidden;
+border:1px solid rgba(54,217,245,.25);border-radius:17px;
+background:radial-gradient(circle at 50% 40%,rgba(54,217,245,.13),transparent 60%),linear-gradient(145deg,#15243b,#0b1425);
+display:grid;place-items:center;touch-action:none;user-select:none
+}
+.mouse-pad:before{
+content:"";position:absolute;inset:10px;
+border:1px dashed rgba(144,190,230,.13);border-radius:12px;pointer-events:none
+}
 .mouse-pad-hint{font-size:9px;color:#8fa4c2;text-align:center;line-height:1.7;pointer-events:none}
 .mouse-pad-hint strong{display:block;font-size:11px;color:#d9f7ff}
-.mouse-pointer{position:absolute;width:14px;height:14px;border:2px solid var(--cyan);border-radius:50%;box-shadow:0 0 13px rgba(54,217,245,.8);transform:translate(-50%,-50%);display:none;pointer-events:none}
+.mouse-pointer{
+position:absolute;width:14px;height:14px;border:2px solid var(--cyan);
+border-radius:50%;box-shadow:0 0 13px rgba(54,217,245,.8);
+transform:translate(-50%,-50%);display:none;pointer-events:none
+}
 .mouse-click-row,.mouse-scroll-row{display:grid;grid-template-columns:1fr 1fr;gap:7px;flex-shrink:0}
-.mouse-action{height:39px;border:1px solid rgba(120,160,220,.18);border-radius:11px;background:linear-gradient(145deg,#23334f,#131f34);font-size:9px;font-weight:850}
-.mouse-note{font-size:8px;line-height:1.4;color:#9aabc5;background:rgba(255,255,255,.035);padding:7px 9px;border-radius:9px;flex-shrink:0}
+.mouse-action{
+height:39px;border:1px solid rgba(120,160,220,.18);
+border-radius:11px;background:linear-gradient(145deg,#23334f,#131f34);
+font-size:9px;font-weight:850
+}
+.mouse-note{
+font-size:8px;line-height:1.4;color:#9aabc5;
+background:rgba(255,255,255,.035);padding:7px 9px;border-radius:9px;flex-shrink:0
+}
 .mouse-panel[hidden],#remoteControlsWrap[hidden]{display:none!important}
+.mouse-action:active{background:linear-gradient(145deg,#3478f6,#2255b5)}
+.mouse-pad:active{border-color:rgba(54,217,245,.65)}
 
-.bottom-nav{height:59px;min-height:59px;flex-shrink:0;display:grid;grid-template-columns:repeat(3,1fr);padding:5px 10px calc(5px + env(safe-area-inset-bottom));background:#0a101e;border-top:1px solid var(--border);z-index:6}
-.nav-item{border:0;background:transparent;color:#75849f;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border-radius:10px}
+/* NAV */
+.bottom-nav{
+height:59px;min-height:59px;flex-shrink:0;display:grid;
+grid-template-columns:repeat(3,1fr);padding:5px 10px calc(5px + env(safe-area-inset-bottom));
+background:#0a101e;border-top:1px solid var(--border);z-index:6
+}
+.nav-item{
+border:0;background:transparent;color:#75849f;display:flex;
+flex-direction:column;align-items:center;justify-content:center;gap:2px;border-radius:10px
+}
 .nav-item span{font-size:19px;line-height:1}
 .nav-item small{font-size:8px;font-weight:750}
 .nav-item.active{color:var(--cyan);background:rgba(54,217,245,.07)}
-.toast{position:fixed;z-index:20;bottom:70px;left:50%;transform:translateX(-50%);padding:10px 14px;max-width:90%;border:1px solid var(--border);border-radius:11px;background:#1d2b43;color:white;font-size:10px}
+.toast{
+position:fixed;z-index:20;bottom:70px;left:50%;transform:translateX(-50%);
+padding:10px 14px;max-width:90%;border:1px solid var(--border);
+border-radius:11px;background:#1d2b43;color:white;font-size:10px
+}
 [hidden]{display:none!important}
 
-/* HEIGHT ADJUSTMENT */
+/* HEIGHT */
 @media(max-height:760px){
 .header{height:55px;min-height:55px}
 .bottom-nav{height:52px;min-height:52px}
@@ -197,267 +331,434 @@ input:focus{border-color:var(--blue)}
 
 <body>
 <div class="app">
+
 <header class="header">
-<div class="brand">
-<div class="brand-logo">N</div>
-<div><h1>NSYNC</h1><p>SMART TV REMOTE</p></div>
-</div>
-<div class="header-status">
-<span id="connectionDot" class="status-dot"></span>
-<span id="connectionStatus">Not Connected</span>
-<div class="protect-header">
-<span>PROTECT</span>
-<label class="switch"><input id="protectToggle" type="checkbox"><span class="slider"></span></label>
-</div>
-</div>
+  <div class="brand">
+    <div class="brand-logo">N</div>
+    <div><h1>NSYNC</h1><p>SMART TV REMOTE</p></div>
+  </div>
+  <div class="header-status">
+    <span id="connectionDot" class="status-dot"></span>
+    <span id="connectionStatus">Not Connected</span>
+    <div class="protect-header">
+      <span>PROTECT</span>
+      <label class="switch">
+        <input id="protectToggle" type="checkbox">
+        <span class="slider"></span>
+      </label>
+    </div>
+  </div>
 </header>
 
 <main class="main-area">
 
+<!-- HOME -->
 <section class="page-view active" id="homeView">
-<div class="hero-section">
-<div>
-<span class="eyebrow">SMART CONTROL CENTER</span>
-<h2>One Remote.<br><span>Every Experience.</span></h2>
-<p>Your entertainment. Your control.</p>
-<button class="primary-btn" id="homeFindBtn" type="button">+ Find Your TV</button>
-</div>
-<div class="hero-visual">TV</div>
-</div>
+  <div class="hero-section">
+    <div>
+      <span class="eyebrow">SMART CONTROL CENTER</span>
+      <h2>One Remote.<br><span>Every Experience.</span></h2>
+      <p>Your entertainment. Your control.</p>
+      <button class="primary-btn" id="homeFindBtn" type="button">+ Find Your TV</button>
+    </div>
+    <div class="hero-visual">TV</div>
+  </div>
 
-<div class="home-device panel">
-<div><span class="eyebrow">YOUR DEVICE</span><h3>TV Connection</h3><p id="homeDeviceStatus">No TV connected</p></div>
-<button class="small-btn" type="button" data-open-view="devices">MANAGE</button>
-</div>
+  <div class="home-device panel">
+    <div>
+      <span class="eyebrow">YOUR DEVICE</span>
+      <h3>TV Connection</h3>
+      <p id="homeDeviceStatus">No TV connected</p>
+    </div>
+    <button class="small-btn" type="button" data-open-view="devices">MANAGE</button>
+  </div>
 
-<div class="panel home-description">
-<span class="eyebrow">NSYNC EXPERIENCE</span>
-<h3>Your TV. One Control Center.</h3>
-<p>Connect your compatible Android TV or Google TV and control it from your phone.</p>
-</div>
+  <div class="panel home-description">
+    <span class="eyebrow">NSYNC EXPERIENCE</span>
+    <h3>Your TV. One Control Center.</h3>
+    <p>Connect your compatible Android TV or Google TV and control it from your phone.</p>
+  </div>
 
-<section class="panel" id="homeAddedAppsPanel">
-<div class="section-heading">
-<div><span class="eyebrow">PERSONAL APP LIBRARY</span><h3 style="margin-top:3px">My TV Apps</h3></div><span>✦</span>
-</div>
-<div id="homeAddedApps" class="added-app-list"><div class="empty-state" style="grid-column:1/-1">No custom apps added yet.</div></div>
-<div class="add-app-form">
-<h4>＋ Add New App</h4>
-<input id="customAppName" type="text" placeholder="App name">
-<input id="customAppPackage" type="text" placeholder="TV Package ID">
-<button id="addCustomAppBtn" class="primary-btn full-btn" type="button">＋ Add App</button>
-<p class="add-app-help">Enter the app name and exact Android TV package ID.</p>
-</div>
+  <section class="panel" id="homeAddedAppsPanel">
+    <div class="section-heading">
+      <div><span class="eyebrow">PERSONAL APP LIBRARY</span><h3 style="margin-top:3px">My TV Apps</h3></div>
+      <span>✦</span>
+    </div>
+    <div id="homeAddedApps" class="added-app-list">
+      <div class="empty-state" style="grid-column:1/-1">No custom apps added yet.</div>
+    </div>
+    <div class="add-app-form">
+      <h4>＋ Add New App</h4>
+      <input id="customAppName" type="text" placeholder="App name">
+      <input id="customAppPackage" type="text" placeholder="TV Package ID">
+      <button id="addCustomAppBtn" class="primary-btn full-btn" type="button">＋ Add App</button>
+      <p class="add-app-help">Enter the app name and exact Android TV package ID.</p>
+    </div>
+  </section>
+
+  <div class="home-credit">Created by <span>Nidhin</span></div>
 </section>
-<div class="home-credit">Created by <span>Nidhin</span></div>
-</section>
 
+<!-- DEVICES -->
 <section class="page-view" id="devicesView">
-<div class="page-heading"><span class="eyebrow">CONNECTION CENTER</span><h2>Find Your TV</h2><p>Discover compatible Android TV and Google TV devices.</p></div>
-<section class="panel" id="devicePanel">
-<div class="section-heading"><h3>Device Discovery</h3><span>📡</span></div>
-<button id="findTvBtn" class="primary-btn full-btn" type="button">Find TV</button>
-<button id="stopDiscoveryBtn" class="secondary-btn full-btn" type="button" disabled>Stop Discovery</button>
-<div id="discoveryStatus" class="info-text">Connect phone and TV to the same Wi-Fi.</div>
-<div id="deviceList" class="device-list"><div class="empty-state"><span>📺</span><p>No TV found yet.</p></div></div>
-<div class="manual-connect"><h3>Manual IP Selection</h3><input id="tvIp" type="text" inputmode="decimal" placeholder="Enter TV IP address"><button id="manualConnectBtn" class="secondary-btn full-btn" type="button">Select TV</button></div>
-</section>
-<section class="panel" id="selectedPanel" hidden>
-<div class="section-heading"><h3>Selected TV</h3><span>✓</span></div>
-<div class="selected-device"><div class="tv-icon">📺</div><div><h3 id="selectedTvName">No TV selected</h3><p id="selectedTvIp">TV IP</p></div></div>
-<button id="connectBtn" class="primary-btn full-btn" type="button" disabled>Connect</button>
-<button id="disconnectBtn" class="secondary-btn full-btn" type="button" hidden>Disconnect</button>
-</section>
-<section class="panel" id="pairingPanel">
-<div class="section-heading"><h3>Secure Pairing</h3><span>🔐</span></div>
-<div id="pairingStatus" class="info-text">Select a TV before pairing.</div>
-<button id="startPairingBtn" class="primary-btn full-btn" type="button" disabled>Start Pairing</button>
-<div id="pinSection" hidden>
-<label for="pairingPin">Enter TV pairing PIN</label>
-<input id="pairingPin" type="text" maxlength="6" autocomplete="one-time-code" placeholder="Enter PIN">
-<button id="finishPairingBtn" class="primary-btn full-btn" type="button">Confirm PIN</button>
-<button id="cancelPairingBtn" class="secondary-btn full-btn" type="button">Cancel</button>
-</div>
-</section>
+  <div class="page-heading">
+    <span class="eyebrow">CONNECTION CENTER</span>
+    <h2>Find Your TV</h2>
+    <p>Discover compatible Android TV and Google TV devices.</p>
+  </div>
+
+  <section class="panel" id="devicePanel">
+    <div class="section-heading"><h3>Device Discovery</h3><span>📡</span></div>
+    <button id="findTvBtn" class="primary-btn full-btn" type="button">Find TV</button>
+    <button id="stopDiscoveryBtn" class="secondary-btn full-btn" type="button" disabled>Stop Discovery</button>
+    <div id="discoveryStatus" class="info-text">Connect phone and TV to the same Wi-Fi.</div>
+    <div id="deviceList" class="device-list">
+      <div class="empty-state"><span>📺</span><p>No TV found yet.</p></div>
+    </div>
+    <div class="manual-connect">
+      <h3>Manual IP Selection</h3>
+      <input id="tvIp" type="text" inputmode="decimal" placeholder="Enter TV IP address">
+      <button id="manualConnectBtn" class="secondary-btn full-btn" type="button">Select TV</button>
+    </div>
+  </section>
+
+  <section class="panel" id="selectedPanel" hidden>
+    <div class="section-heading"><h3>Selected TV</h3><span>✓</span></div>
+    <div class="selected-device">
+      <div class="tv-icon">📺</div>
+      <div><h3 id="selectedTvName">No TV selected</h3><p id="selectedTvIp">TV IP</p></div>
+    </div>
+    <button id="connectBtn" class="primary-btn full-btn" type="button" disabled>Connect</button>
+    <button id="disconnectBtn" class="secondary-btn full-btn" type="button" hidden>Disconnect</button>
+  </section>
+
+  <section class="panel" id="pairingPanel">
+    <div class="section-heading"><h3>Secure Pairing</h3><span>🔐</span></div>
+    <div id="pairingStatus" class="info-text">Select a TV before pairing.</div>
+    <button id="startPairingBtn" class="primary-btn full-btn" type="button" disabled>Start Pairing</button>
+    <div id="pinSection" hidden>
+      <label for="pairingPin">Enter TV pairing PIN</label>
+      <input id="pairingPin" type="text" maxlength="6" autocomplete="one-time-code" placeholder="Enter PIN">
+      <button id="finishPairingBtn" class="primary-btn full-btn" type="button">Confirm PIN</button>
+      <button id="cancelPairingBtn" class="secondary-btn full-btn" type="button">Cancel</button>
+    </div>
+  </section>
 </section>
 
+<!-- REMOTE -->
 <section class="page-view" id="remoteView">
-<div class="page-heading"><span class="eyebrow">SMART CONTROL</span><h2>Remote Control</h2><p id="remoteStatus">Connect and pair your TV first.</p></div>
-<div class="mouse-launch-row">
-<button id="openMouseMode" class="mouse-launch-btn" type="button">
-<span class="mouse-launch-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="6.5" y="2.5" width="11" height="19" rx="5.5"/><path d="M12 2.8v5.1M12 8V11"/></svg></span>
-<span>PRECISION MOUSE</span><span>›</span>
-</button>
-</div>
+  <div class="page-heading">
+    <span class="eyebrow">SMART CONTROL</span>
+    <h2>Remote Control</h2>
+    <p id="remoteStatus">Connect and pair your TV first.</p>
+  </div>
 
-<div id="remoteControlsWrap">
-<section class="panel remote-panel" id="remotePanel">
-<div class="remote-top">
-<button class="remote-button power-button" data-key="POWER" type="button" aria-label="Power"><span class="power-circle-icon"><span class="power-line"></span></span></button>
-<button class="remote-button" data-key="HOME" type="button">⌂<small>HOME</small></button>
-<button class="remote-button" data-key="BACK" type="button">↶<small>BACK</small></button>
-</div>
-<div class="dpad">
-<button class="remote-button dpad-up" data-key="UP" type="button">▲</button>
-<button class="remote-button dpad-left" data-key="LEFT" type="button">◀</button>
-<button class="remote-button dpad-ok" data-key="CENTER" type="button">OK</button>
-<button class="remote-button dpad-right" data-key="RIGHT" type="button">▶</button>
-<button class="remote-button dpad-down" data-key="DOWN" type="button">▼</button>
-</div>
-<div class="remote-control-row">
-<button class="remote-button" data-key="VOLUME_DOWN" type="button">−<small>VOL</small></button>
-<button class="remote-button" data-key="MUTE" type="button">🔇<small>MUTE</small></button>
-<button class="remote-button" data-key="VOLUME_UP" type="button">+<small>VOL</small></button>
-</div>
-<div class="media-controls">
-<button class="remote-button" data-key="REWIND" type="button">◀◀</button>
-<button class="remote-button" data-key="PLAY_PAUSE" type="button">▶Ⅱ</button>
-<button class="remote-button" data-key="FAST_FORWARD" type="button">▶▶</button>
-</div>
-</section>
-<section class="panel quick-apps">
-<div class="section-heading"><div><span class="eyebrow">ENTERTAINMENT</span><h3 style="margin-top:3px">Quick Apps</h3></div><span>✦</span></div>
-<div class="remote-apps">
-<button class="app-tile" data-app="youtube" type="button"><span class="app-icon youtube-icon">▶</span><span>YouTube</span></button>
-<button class="app-tile" data-app="netflix" type="button"><span class="app-icon netflix-icon">N</span><span>Netflix</span></button>
-<button class="app-tile" data-app="hotstar" type="button"><span class="app-icon hotstar-icon">★</span><span>Hotstar</span></button>
-<button class="app-tile" data-app="vlc" type="button"><span class="app-icon vlc-icon">▶</span><span>VLC</span></button>
-</div>
-</section>
-</div>
+  <div class="mouse-launch-row">
+    <button id="openMouseMode" class="mouse-launch-btn" type="button">
+      <span class="mouse-launch-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+          <rect x="6.5" y="2.5" width="11" height="19" rx="5.5"/>
+          <path d="M12 2.8v5.1M12 8V11"/>
+        </svg>
+      </span>
+      <span>PRECISION MOUSE</span><span>›</span>
+    </button>
+  </div>
 
-<section class="panel mouse-panel" id="mousePanel" hidden>
-<div class="mouse-panel-head"><div><span class="eyebrow">PRECISION CONTROL</span><h3>Mouse Mode</h3></div><button id="closeMouseMode" class="mouse-back" type="button">← REMOTE</button></div>
-<div id="mouseTouchpad" class="mouse-pad" role="application" aria-label="Touchpad area">
-<div class="mouse-pad-hint"><strong>Touchpad Area</strong>Swipe here to move the pointer guide</div>
-<span id="mousePointer" class="mouse-pointer"></span>
-</div>
-<div class="mouse-click-row"><button id="mouseLeftClick" class="mouse-action" type="button">◉ LEFT CLICK</button><button id="mouseRightClick" class="mouse-action" type="button">◎ RIGHT CLICK</button></div>
-<div class="mouse-scroll-row"><button id="mouseScrollUp" class="mouse-action" type="button">▲ SCROLL UP</button><button id="mouseScrollDown" class="mouse-action" type="button">▼ SCROLL DOWN</button></div>
-<div class="mouse-note">Phone touchpad preview. Actual TV cursor movement needs native pointer support.</div>
+  <div id="remoteControlsWrap">
+    <section class="panel remote-panel" id="remotePanel">
+      <div class="remote-top">
+        <button class="remote-button power-button" data-key="POWER" type="button" aria-label="Power">
+          <span class="power-circle-icon"><span class="power-line"></span></span>
+        </button>
+        <button class="remote-button" data-key="HOME" type="button">⌂<small>HOME</small></button>
+        <button class="remote-button" data-key="BACK" type="button">↶<small>BACK</small></button>
+      </div>
+
+      <div class="dpad">
+        <button class="remote-button dpad-up" data-key="UP" type="button">▲</button>
+        <button class="remote-button dpad-left" data-key="LEFT" type="button">◀</button>
+        <button class="remote-button dpad-ok" data-key="CENTER" type="button">OK</button>
+        <button class="remote-button dpad-right" data-key="RIGHT" type="button">▶</button>
+        <button class="remote-button dpad-down" data-key="DOWN" type="button">▼</button>
+      </div>
+
+      <div class="remote-control-row">
+        <button class="remote-button" data-key="VOLUME_DOWN" type="button">−<small>VOL</small></button>
+        <button class="remote-button" data-key="MUTE" type="button">🔇<small>MUTE</small></button>
+        <button class="remote-button" data-key="VOLUME_UP" type="button">+<small>VOL</small></button>
+      </div>
+
+      <div class="media-controls">
+        <button class="remote-button" data-key="REWIND" type="button">◀◀</button>
+        <button class="remote-button" data-key="PLAY_PAUSE" type="button">▶Ⅱ</button>
+        <button class="remote-button" data-key="FAST_FORWARD" type="button">▶▶</button>
+      </div>
+    </section>
+
+    <section class="panel quick-apps">
+      <div class="section-heading">
+        <div><span class="eyebrow">ENTERTAINMENT</span><h3 style="margin-top:3px">Quick Apps</h3></div>
+        <span>✦</span>
+      </div>
+      <div class="remote-apps">
+        <button class="app-tile" data-app="youtube" type="button"><span class="app-icon youtube-icon">▶</span><span>YouTube</span></button>
+        <button class="app-tile" data-app="netflix" type="button"><span class="app-icon netflix-icon">N</span><span>Netflix</span></button>
+        <button class="app-tile" data-app="hotstar" type="button"><span class="app-icon hotstar-icon">★</span><span>Hotstar</span></button>
+        <button class="app-tile" data-app="vlc" type="button"><span class="app-icon vlc-icon">▶</span><span>VLC</span></button>
+      </div>
+    </section>
+  </div>
+
+  <!-- MOUSE MODE -->
+  <section class="panel mouse-panel" id="mousePanel" hidden>
+    <div class="mouse-panel-head">
+      <div><span class="eyebrow">PRECISION CONTROL</span><h3>Mouse Mode</h3></div>
+      <button id="closeMouseMode" class="mouse-back" type="button">← REMOTE</button>
+    </div>
+
+    <div class="mouse-status-row">
+      <span id="mouseStatusDot" class="status-dot disconnected"></span>
+      <span id="mouseStatus">Mouse not connected</span>
+      <button id="mouseConnectBtn" class="small-btn" type="button">CONNECT</button>
+    </div>
+
+    <div id="mouseTouchpad" class="mouse-pad" role="application" aria-label="Mouse touchpad">
+      <div class="mouse-pad-hint">
+        <strong>Touchpad Area</strong>
+        Swipe here to move the TV pointer
+      </div>
+      <span id="mousePointer" class="mouse-pointer"></span>
+    </div>
+
+    <div class="mouse-click-row">
+      <button id="mouseLeftClick" class="mouse-action" type="button">◉ LEFT CLICK</button>
+      <button id="mouseRightClick" class="mouse-action" type="button">◎ RIGHT CLICK</button>
+    </div>
+
+    <div class="mouse-scroll-row">
+      <button id="mouseScrollUp" class="mouse-action" type="button">▲ SCROLL UP</button>
+      <button id="mouseScrollDown" class="mouse-action" type="button">▼ SCROLL DOWN</button>
+    </div>
+
+    <div class="mouse-note" id="mouseNote">
+      Connect a compatible Bluetooth mouse host to control the actual TV pointer.
+    </div>
+  </section>
 </section>
-</section>
+
 </main>
 
 <nav class="bottom-nav">
-<button class="nav-item active" data-view="homeView" type="button"><span>⌂</span><small>Home</small></button>
-<button class="nav-item" data-view="devicesView" type="button"><span>▣</span><small>Devices</small></button>
-<button class="nav-item" data-view="remoteView" type="button"><span>◎</span><small>Remote</small></button>
+  <button class="nav-item active" data-view="homeView" type="button"><span>⌂</span><small>Home</small></button>
+  <button class="nav-item" data-view="devicesView" type="button"><span>▣</span><small>Devices</small></button>
+  <button class="nav-item" data-view="remoteView" type="button"><span>◎</span><small>Remote</small></button>
 </nav>
 </div>
 
 <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
 <script type="module" src="./script.js"></script>
+
 <script>
 (function(){
+"use strict";
+
 const views=document.querySelectorAll(".page-view");
 const navItems=document.querySelectorAll(".nav-item");
 const protectToggle=document.getElementById("protectToggle");
 const remoteNav=document.querySelector('[data-view="remoteView"]');
 const remoteView=document.getElementById("remoteView");
+const mousePanel=document.getElementById("mousePanel");
+const remoteControls=document.getElementById("remoteControlsWrap");
 
 function showView(id){
-if(protectToggle.checked&&id==="remoteView")id="homeView";
-views.forEach(v=>v.classList.toggle("active",v.id===id));
-navItems.forEach(n=>n.classList.toggle("active",n.dataset.view===id));
+  if(protectToggle.checked&&id==="remoteView")id="homeView";
+  views.forEach(v=>v.classList.toggle("active",v.id===id));
+  navItems.forEach(n=>n.classList.toggle("active",n.dataset.view===id));
 }
+
 function setMouseMode(enabled){
-document.getElementById("mousePanel").hidden=!enabled;
-document.getElementById("remoteControlsWrap").hidden=enabled;
+  mousePanel.hidden=!enabled;
+  remoteControls.hidden=enabled;
 }
+
 function updateProtectUI(){
-const enabled=protectToggle.checked;
-remoteNav.hidden=enabled;
-if(enabled){
-remoteView.classList.remove("active");
-setMouseMode(false);
-showView("homeView");
+  const enabled=protectToggle.checked;
+  remoteNav.hidden=enabled;
+
+  if(enabled){
+    remoteView.classList.remove("active");
+    setMouseMode(false);
+    showView("homeView");
+  }
 }
-}
-navItems.forEach(n=>n.addEventListener("click",()=>showView(n.dataset.view)));
-document.querySelectorAll("[data-open-view]").forEach(b=>b.addEventListener("click",()=>showView(b.dataset.openView+"View")));
-document.getElementById("homeFindBtn").addEventListener("click",()=>showView("devicesView"));
+
+navItems.forEach(n=>{
+  n.addEventListener("click",()=>showView(n.dataset.view));
+});
+
+document.querySelectorAll("[data-open-view]").forEach(b=>{
+  b.addEventListener("click",()=>showView(b.dataset.openView+"View"));
+});
+
+document.getElementById("homeFindBtn").addEventListener("click",()=>{
+  showView("devicesView");
+});
+
 protectToggle.addEventListener("change",updateProtectUI);
 
 document.getElementById("openMouseMode").addEventListener("click",()=>{
-if(!protectToggle.checked)setMouseMode(true);
+  if(!protectToggle.checked)setMouseMode(true);
 });
-document.getElementById("closeMouseMode").addEventListener("click",()=>setMouseMode(false));
 
+document.getElementById("closeMouseMode").addEventListener("click",()=>{
+  setMouseMode(false);
+});
+
+function showToast(message){
+  const toast=document.getElementById("toast");
+  toast.textContent=message;
+  toast.hidden=false;
+  clearTimeout(window.__nsyncToastTimer);
+  window.__nsyncToastTimer=setTimeout(()=>toast.hidden=true,2400);
+}
+
+/* Mouse preview only. Native Bluetooth HID will be connected in script.js/plugin. */
 const pad=document.getElementById("mouseTouchpad");
 const pointer=document.getElementById("mousePointer");
 let dragging=false;
+
 function movePointer(e){
-const r=pad.getBoundingClientRect();
-pointer.style.left=Math.max(8,Math.min(r.width-8,e.clientX-r.left))+"px";
-pointer.style.top=Math.max(8,Math.min(r.height-8,e.clientY-r.top))+"px";
-pointer.style.display="block";
+  const r=pad.getBoundingClientRect();
+  const x=Math.max(8,Math.min(r.width-8,e.clientX-r.left));
+  const y=Math.max(8,Math.min(r.height-8,e.clientY-r.top));
+  pointer.style.left=x+"px";
+  pointer.style.top=y+"px";
+  pointer.style.display="block";
 }
-pad.addEventListener("pointerdown",e=>{dragging=true;pad.setPointerCapture(e.pointerId);movePointer(e)});
-pad.addEventListener("pointermove",e=>{if(dragging)movePointer(e)});
+
+pad.addEventListener("pointerdown",e=>{
+  dragging=true;
+  pad.setPointerCapture(e.pointerId);
+  movePointer(e);
+});
+
+pad.addEventListener("pointermove",e=>{
+  if(dragging)movePointer(e);
+});
+
 pad.addEventListener("pointerup",()=>dragging=false);
 pad.addEventListener("pointercancel",()=>dragging=false);
 
-function showToast(message){
-const toast=document.getElementById("toast");
-toast.textContent=message;
-toast.hidden=false;
-clearTimeout(window.__nsyncToastTimer);
-window.__nsyncToastTimer=setTimeout(()=>toast.hidden=true,2400);
-}
-["mouseLeftClick","mouseRightClick","mouseScrollUp","mouseScrollDown"].forEach(id=>{
-document.getElementById(id).addEventListener("click",()=>showToast("Native TV mouse support is not connected yet."));
+/* Temporary UI responses until native mouse bridge is added. */
+document.getElementById("mouseConnectBtn").addEventListener("click",()=>{
+  showToast("Bluetooth mouse connection will be enabled by the native plugin.");
 });
 
+["mouseLeftClick","mouseRightClick","mouseScrollUp","mouseScrollDown"].forEach(id=>{
+  document.getElementById(id).addEventListener("click",()=>{
+    showToast("Native Bluetooth mouse support is not connected yet.");
+  });
+});
+
+/* CUSTOM APP LIBRARY */
 const STORAGE_KEY="nsync_custom_tv_apps_v1";
 const nameInput=document.getElementById("customAppName");
 const packageInput=document.getElementById("customAppPackage");
 const appsContainer=document.getElementById("homeAddedApps");
+
 function loadApps(){
-try{const apps=JSON.parse(localStorage.getItem(STORAGE_KEY)||"[]");return Array.isArray(apps)?apps:[]}catch(e){return []}
+  try{
+    const apps=JSON.parse(localStorage.getItem(STORAGE_KEY)||"[]");
+    return Array.isArray(apps)?apps:[];
+  }catch(e){
+    return [];
+  }
 }
-function saveApps(apps){localStorage.setItem(STORAGE_KEY,JSON.stringify(apps))}
+
+function saveApps(apps){
+  localStorage.setItem(STORAGE_KEY,JSON.stringify(apps));
+}
+
 function renderApps(){
-const apps=loadApps();
-appsContainer.replaceChildren();
-if(!apps.length){
-const empty=document.createElement("div");
-empty.className="empty-state";
-empty.style.gridColumn="1/-1";
-empty.textContent="No custom apps added yet.";
-appsContainer.appendChild(empty);
-return;
+  const apps=loadApps();
+  appsContainer.replaceChildren();
+
+  if(!apps.length){
+    const empty=document.createElement("div");
+    empty.className="empty-state";
+    empty.style.gridColumn="1/-1";
+    empty.textContent="No custom apps added yet.";
+    appsContainer.appendChild(empty);
+    return;
+  }
+
+  apps.forEach((app,index)=>{
+    const tile=document.createElement("div");
+    tile.className="added-app";
+
+    const remove=document.createElement("button");
+    remove.className="remove-app";
+    remove.type="button";
+    remove.textContent="×";
+    remove.title="Remove app";
+
+    remove.addEventListener("click",()=>{
+      const current=loadApps();
+      current.splice(index,1);
+      saveApps(current);
+      renderApps();
+      showToast("App removed.");
+    });
+
+    const symbol=document.createElement("span");
+    symbol.className="app-symbol";
+    symbol.textContent=(app.name||"A").charAt(0).toUpperCase();
+
+    const title=document.createElement("span");
+    title.className="app-name";
+    title.textContent=app.name;
+
+    tile.append(remove,symbol,title);
+    appsContainer.appendChild(tile);
+  });
 }
-apps.forEach((app,index)=>{
-const tile=document.createElement("div");
-tile.className="added-app";
-const remove=document.createElement("button");
-remove.className="remove-app";remove.type="button";remove.textContent="×";remove.title="Remove app";
-remove.addEventListener("click",()=>{
-const current=loadApps();current.splice(index,1);saveApps(current);renderApps();showToast("App removed.");
-});
-const symbol=document.createElement("span");
-symbol.className="app-symbol";symbol.textContent=(app.name||"A").charAt(0).toUpperCase();
-const title=document.createElement("span");
-title.className="app-name";title.textContent=app.name;
-tile.append(remove,symbol,title);
-appsContainer.appendChild(tile);
-});
-}
+
 document.getElementById("addCustomAppBtn").addEventListener("click",()=>{
-const name=nameInput.value.trim();
-const packageId=packageInput.value.trim();
-if(!name||!packageId){showToast("Enter app name and package ID.");return}
-if(!/^[a-zA-Z0-9_]+(\.[a-zA-Z0-9_]+)+$/.test(packageId)){showToast("Enter a valid package ID.");return}
-const apps=loadApps();
-if(apps.some(a=>a.packageId.toLowerCase()===packageId.toLowerCase())){showToast("This app is already added.");return}
-apps.push({name,packageId});saveApps(apps);renderApps();
-nameInput.value="";packageInput.value="";
-showToast("App added to My TV Apps.");
+  const name=nameInput.value.trim();
+  const packageId=packageInput.value.trim();
+
+  if(!name||!packageId){
+    showToast("Enter app name and package ID.");
+    return;
+  }
+
+  if(!/^[a-zA-Z0-9_]+(\.[a-zA-Z0-9_]+)+$/.test(packageId)){
+    showToast("Enter a valid package ID.");
+    return;
+  }
+
+  const apps=loadApps();
+
+  if(apps.some(a=>a.packageId.toLowerCase()===packageId.toLowerCase())){
+    showToast("This app is already added.");
+    return;
+  }
+
+  apps.push({name,packageId});
+  saveApps(apps);
+  renderApps();
+
+  nameInput.value="";
+  packageInput.value="";
+  showToast("App added to My TV Apps.");
 });
+
 renderApps();
 updateProtectUI();
 })();
 </script>
+
 </body>
 </html>
