@@ -18,6 +18,13 @@ class NsyncRemotePlugin : Plugin() {
     companion object {
         private const val TAG = "NSYNC"
         private const val PAIRING_PORT = 6467
+
+        private val APP_LINKS = mapOf(
+            "youtube" to "com.google.android.youtube.tv",
+            "netflix" to "com.netflix.ninja",
+            "hotstar" to "in.startv.hotstar",
+            "vlc" to "org.videolan.vlc"
+        )
     }
 
     // =====================================
@@ -103,7 +110,7 @@ class NsyncRemotePlugin : Plugin() {
         result.put("native", true)
         result.put("platform", "android")
         result.put("plugin", "NsyncRemote")
-        result.put("version", 1)
+        result.put("version", 2)
 
         call.resolve(result)
     }
@@ -122,6 +129,24 @@ class NsyncRemotePlugin : Plugin() {
         )
 
         return value.takeIf { valid.matches(it) }
+    }
+
+    // =====================================
+    // PACKAGE ID VALIDATION
+    // =====================================
+
+    private fun checkPackageId(packageId: String?): String? {
+        if (packageId.isNullOrBlank()) return null
+
+        val value = packageId.trim()
+
+        val valid = Regex(
+            """^[a-zA-Z][a-zA-Z0-9_]*(\.[a-zA-Z][a-zA-Z0-9_]*)+$"""
+        )
+
+        return value.takeIf {
+            it.length <= 200 && valid.matches(it)
+        }
     }
 
     // =====================================
@@ -621,7 +646,9 @@ class NsyncRemotePlugin : Plugin() {
     }
 
     // =====================================
-    // LAUNCH ANDROID TV APP
+    // LAUNCH TV APP
+    // Supports built-in app names and
+    // custom Android TV package IDs.
     // =====================================
 
     @PluginMethod
@@ -632,17 +659,23 @@ class NsyncRemotePlugin : Plugin() {
             ?.lowercase()
             ?.trim()
 
-        val appLinks = mapOf(
-            "youtube" to "com.google.android.youtube.tv",
-            "netflix" to "com.netflix.ninja",
-            "hotstar" to "in.startv.hotstar",
-            "vlc" to "org.videolan.vlc"
-        )
+        val requestedPackage = call.getString("packageId")
+            ?.trim()
 
-        val appLink = appLinks[app]
+        val packageId = when {
+            !requestedPackage.isNullOrBlank() ->
+                checkPackageId(requestedPackage)
 
-        if (appLink == null) {
-            call.reject("Unknown or unsupported app")
+            !app.isNullOrBlank() ->
+                APP_LINKS[app]
+
+            else -> null
+        }
+
+        if (packageId == null) {
+            call.reject(
+                "Provide a supported app name or valid packageId"
+            )
             return
         }
 
@@ -657,13 +690,17 @@ class NsyncRemotePlugin : Plugin() {
                         "Connect to TV first"
                     )
 
-                session.launchApp(appLink)
+                session.launchApp(packageId)
             }
 
             val result = JSObject()
             result.put("success", true)
             result.put("requestSent", true)
-            result.put("app", app)
+            result.put("packageId", packageId)
+
+            if (!app.isNullOrBlank()) {
+                result.put("app", app)
+            }
 
             call.resolve(result)
 
