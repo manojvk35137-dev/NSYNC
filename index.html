@@ -19,10 +19,8 @@
 
     <!-- HEADER -->
     <header class="header">
-
         <div class="brand">
             <div class="brand-logo">N</div>
-
             <div>
                 <h1>NSYNC</h1>
                 <p>UNIVERSAL TV REMOTE</p>
@@ -33,7 +31,6 @@
             <span id="connectionDot" class="status-dot"></span>
             <span id="connectionStatus">Not Connected</span>
         </div>
-
     </header>
 
     <main>
@@ -46,21 +43,15 @@
                     <h2>Find Your TV</h2>
                     <p>Discover compatible TVs on your Wi-Fi network.</p>
                 </div>
-
                 <span class="section-icon">📺</span>
             </div>
 
-            <button
-                id="findTvBtn"
-                class="primary-btn"
-                type="button">
+            <button id="findTvBtn" class="primary-btn" type="button">
                 🔍 Find TV
             </button>
 
-            <button
-                id="stopDiscoveryBtn"
-                class="secondary-btn"
-                type="button">
+            <button id="stopDiscoveryBtn" class="secondary-btn"
+                type="button" disabled>
                 Stop Discovery
             </button>
 
@@ -68,25 +59,20 @@
                 Connect your phone and TV to the same Wi-Fi.
             </div>
 
-            <!-- DEVICE LIST -->
             <div id="deviceList" class="device-list">
-
                 <div class="empty-state">
                     <span>📡</span>
                     <p>No TV found yet.</p>
                 </div>
-
             </div>
 
             <!-- MANUAL IP -->
             <div class="manual-connect">
-
                 <h3>Manual TV Selection</h3>
 
                 <label for="tvIp">TV IP Address</label>
 
                 <div class="input-row">
-
                     <input
                         id="tvIp"
                         type="text"
@@ -94,60 +80,65 @@
                         placeholder="192.168.1.100"
                         autocomplete="off">
 
-                    <button
-                        id="manualConnectBtn"
-                        type="button">
+                    <button id="manualConnectBtn" type="button">
                         Select
                     </button>
-
                 </div>
-
             </div>
 
         </section>
 
         <!-- SELECTED TV -->
-        <section class="panel" id="selectedPanel">
+        <section class="panel" id="selectedPanel" hidden>
 
             <div class="section-heading">
                 <div>
                     <h2>Selected TV</h2>
                     <p>Check your selected device.</p>
                 </div>
-
                 <span class="section-icon">✓</span>
             </div>
 
             <div class="selected-device">
-
                 <div class="tv-icon">📺</div>
 
                 <div class="selected-details">
-
                     <h3 id="selectedTvName">No TV selected</h3>
-
-                    <p id="selectedTvIp">
-                        Select a TV to continue.
-                    </p>
-
+                    <p id="selectedTvIp">Select a TV to continue.</p>
                 </div>
-
             </div>
 
-            <button
-                id="connectBtn"
-                class="primary-btn"
-                type="button"
-                disabled>
+            <button id="connectBtn" class="primary-btn"
+                type="button" disabled>
                 Connect to TV
             </button>
 
+            <!-- DISCONNECT WITH NEW ICON -->
             <button
                 id="disconnectBtn"
-                class="secondary-btn"
+                class="secondary-btn disconnect-btn"
                 type="button"
+                aria-label="Disconnect from TV"
                 hidden>
-                Disconnect
+
+                <svg
+                    width="19"
+                    height="19"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true">
+
+                    <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+                    <polyline points="16 17 21 12 16 7"/>
+                    <line x1="21" y1="12" x2="9" y2="12"/>
+
+                </svg>
+
+                <span>Disconnect</span>
             </button>
 
         </section>
@@ -156,25 +147,19 @@
         <section class="panel" id="pairingPanel">
 
             <div class="section-heading">
-
                 <div>
                     <h2>Secure Pairing</h2>
                     <p>Connect NSYNC with Android TV or Google TV.</p>
                 </div>
-
                 <span class="section-icon">🔐</span>
-
             </div>
 
             <div id="pairingStatus" class="info-text">
                 Select a TV before pairing.
             </div>
 
-            <button
-                id="startPairingBtn"
-                class="primary-btn"
-                type="button"
-                disabled>
+            <button id="startPairingBtn" class="primary-btn"
+                type="button" disabled>
                 Start Pairing
             </button>
 
@@ -193,22 +178,17 @@
                     placeholder="6-character PIN"
                     autocomplete="one-time-code">
 
-                <button
-                    id="finishPairingBtn"
-                    class="primary-btn"
+                <button id="finishPairingBtn" class="primary-btn"
                     type="button">
                     Confirm PIN
                 </button>
 
-            </div>
+                <button id="cancelPairingBtn" class="secondary-btn"
+                    type="button">
+                    Cancel Pairing
+                </button>
 
-            <button
-                id="cancelPairingBtn"
-                class="secondary-btn"
-                type="button"
-                hidden>
-                Cancel Pairing
-            </button>
+            </div>
 
         </section>
 
@@ -216,20 +196,16 @@
         <section class="panel protect-panel">
 
             <div class="section-heading">
-
                 <div>
                     <h2>TV Protect Mode</h2>
                     <p>Block commands sent through NSYNC.</p>
                 </div>
-
                 <span class="section-icon">🛡️</span>
-
             </div>
 
             <div class="protect-row">
 
                 <div>
-
                     <strong id="protectStatus">
                         Protect Mode OFF
                     </strong>
@@ -237,17 +213,11 @@
                     <p id="protectDescription">
                         Remote commands are allowed.
                     </p>
-
                 </div>
 
                 <label class="switch">
-
-                    <input
-                        id="protectToggle"
-                        type="checkbox">
-
+                    <input id="protectToggle" type="checkbox">
                     <span class="slider"></span>
-
                 </label>
 
             </div>
@@ -260,44 +230,35 @@
         </section>
 
         <!-- REMOTE -->
-        <section class="panel remote-panel" id="remotePanel">
+        <section class="panel remote-panel" id="remotePanel" hidden>
 
             <div class="section-heading">
-
                 <div>
                     <h2>Remote Control</h2>
                     <p id="remoteStatus">
                         Connect and pair your TV first.
                     </p>
                 </div>
-
                 <span class="section-icon">🎮</span>
-
             </div>
 
             <!-- TOP BUTTONS -->
             <div class="remote-top-buttons">
 
-                <button
-                    class="remote-button power-button"
-                    data-key="POWER"
-                    type="button"
+                <button class="remote-button power-button"
+                    data-key="POWER" type="button"
                     aria-label="Power">
                     ⏻
                 </button>
 
-                <button
-                    class="remote-button"
-                    data-key="HOME"
-                    type="button">
+                <button class="remote-button"
+                    data-key="HOME" type="button">
                     ⌂
                     <small>HOME</small>
                 </button>
 
-                <button
-                    class="remote-button"
-                    data-key="BACK"
-                    type="button">
+                <button class="remote-button"
+                    data-key="BACK" type="button">
                     ↶
                     <small>BACK</small>
                 </button>
@@ -307,66 +268,40 @@
             <!-- D PAD -->
             <div class="dpad">
 
-                <button
-                    class="remote-button dpad-up"
-                    data-key="UP"
-                    type="button">
-                    ▲
-                </button>
+                <button class="remote-button dpad-up"
+                    data-key="UP" type="button">▲</button>
 
-                <button
-                    class="remote-button dpad-left"
-                    data-key="LEFT"
-                    type="button">
-                    ◀
-                </button>
+                <button class="remote-button dpad-left"
+                    data-key="LEFT" type="button">◀</button>
 
-                <button
-                    class="remote-button dpad-ok"
-                    data-key="CENTER"
-                    type="button">
-                    OK
-                </button>
+                <button class="remote-button dpad-ok"
+                    data-key="CENTER" type="button">OK</button>
 
-                <button
-                    class="remote-button dpad-right"
-                    data-key="RIGHT"
-                    type="button">
-                    ▶
-                </button>
+                <button class="remote-button dpad-right"
+                    data-key="RIGHT" type="button">▶</button>
 
-                <button
-                    class="remote-button dpad-down"
-                    data-key="DOWN"
-                    type="button">
-                    ▼
-                </button>
+                <button class="remote-button dpad-down"
+                    data-key="DOWN" type="button">▼</button>
 
             </div>
 
             <!-- VOLUME -->
             <div class="remote-control-row">
 
-                <button
-                    class="remote-button"
-                    data-key="VOLUME_DOWN"
-                    type="button">
+                <button class="remote-button"
+                    data-key="VOLUME_DOWN" type="button">
                     −
                     <small>VOL</small>
                 </button>
 
-                <button
-                    class="remote-button"
-                    data-key="MUTE"
-                    type="button">
+                <button class="remote-button"
+                    data-key="MUTE" type="button">
                     🔇
                     <small>MUTE</small>
                 </button>
 
-                <button
-                    class="remote-button"
-                    data-key="VOLUME_UP"
-                    type="button">
+                <button class="remote-button"
+                    data-key="VOLUME_UP" type="button">
                     +
                     <small>VOL</small>
                 </button>
@@ -376,26 +311,14 @@
             <!-- MEDIA -->
             <div class="media-controls">
 
-                <button
-                    class="remote-button"
-                    data-key="REWIND"
-                    type="button">
-                    ◀◀
-                </button>
+                <button class="remote-button"
+                    data-key="REWIND" type="button">◀◀</button>
 
-                <button
-                    class="remote-button"
-                    data-key="PLAY_PAUSE"
-                    type="button">
-                    ▶Ⅱ
-                </button>
+                <button class="remote-button"
+                    data-key="PLAY_PAUSE" type="button">▶Ⅱ</button>
 
-                <button
-                    class="remote-button"
-                    data-key="FAST_FORWARD"
-                    type="button">
-                    ▶▶
-                </button>
+                <button class="remote-button"
+                    data-key="FAST_FORWARD" type="button">▶▶</button>
 
             </div>
 
@@ -405,46 +328,35 @@
         <section class="panel apps-panel">
 
             <div class="section-heading">
-
                 <div>
                     <h2>TV Applications</h2>
                     <p>Open supported applications on your TV.</p>
                 </div>
-
                 <span class="section-icon">▦</span>
-
             </div>
 
             <div class="app-grid">
 
-                <button
-                    class="app-tile"
-                    data-app="youtube"
-                    type="button">
+                <button class="app-tile"
+                    data-app="youtube" type="button">
                     <span>▶</span>
                     YouTube
                 </button>
 
-                <button
-                    class="app-tile"
-                    data-app="netflix"
-                    type="button">
+                <button class="app-tile"
+                    data-app="netflix" type="button">
                     <span>🎬</span>
                     Netflix
                 </button>
 
-                <button
-                    class="app-tile"
-                    data-app="hotstar"
-                    type="button">
+                <button class="app-tile"
+                    data-app="hotstar" type="button">
                     <span>★</span>
                     Hotstar
                 </button>
 
-                <button
-                    class="app-tile"
-                    data-app="vlc"
-                    type="button">
+                <button class="app-tile"
+                    data-app="vlc" type="button">
                     <span>▶</span>
                     VLC
                 </button>
@@ -461,15 +373,9 @@
 
     <!-- FOOTER -->
     <footer class="footer">
-
         <div class="footer-logo">NSYNC</div>
-
         <p>Smart TV Remote Controller</p>
-
-        <p class="footer-version">
-            Version 1.0.0
-        </p>
-
+        <p class="footer-version">Version 1.0.0</p>
     </footer>
 
 </div>
@@ -483,7 +389,7 @@
 </div>
 
 <!-- JAVASCRIPT -->
-<script src="./script.js"></script>
+<script type="module" src="./script.js"></script>
 
 </body>
 </html>
