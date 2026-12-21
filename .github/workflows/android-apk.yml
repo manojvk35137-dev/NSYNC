@@ -15,111 +15,196 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
+      # 1. Checkout repository
       - name: Checkout
         uses: actions/checkout@v4
 
+      # 2. Setup Node
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
           node-version: 22
 
+      # 3. Setup Java
       - name: Setup Java
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: 21
 
+      # 4. Install XML tools
       - name: Install XML tools
         run: |
           sudo apt-get update
           sudo apt-get install -y libxml2-utils
 
+      # 5. Install dependencies
       - name: Install dependencies
         run: npm install --legacy-peer-deps
 
+      # 6. Build web application
       - name: Build web app
         run: npm run build
 
+      # 7. Save NSYNC native files
       - name: Save NSYNC native files
         run: |
+          set -e
+
           mkdir -p /tmp/nsync-native
+
           cp android/app/src/main/AndroidManifest.xml /tmp/nsync-native/
+
           cp android/app/src/main/java/com/nsync/app/*.kt /tmp/nsync-native/
 
+          echo "Saved native Kotlin files:"
+          ls -la /tmp/nsync-native
+
+      # 8. Generate fresh Capacitor Android project
       - name: Generate Android project
         run: |
           rm -rf android
           npx cap add android
 
+      # 9. Restore NSYNC native files
       - name: Restore NSYNC native files
         run: |
-          mkdir -p android/app/src/main/java/com/nsync/app
-          cp /tmp/nsync-native/*.kt android/app/src/main/java/com/nsync/app/
+          set -e
 
+          NATIVE_DIR="android/app/src/main/java/com/nsync/app"
+
+          mkdir -p "$NATIVE_DIR"
+
+          # Remove generated Java MainActivity if present
+          rm -f android/app/src/main/java/com/nsync/app/MainActivity.java
+
+          # Restore all custom Kotlin files
+          cp /tmp/nsync-native/*.kt "$NATIVE_DIR/"
+
+          # Restore original Android Manifest
           python3 - <<'PY'
           from pathlib import Path
 
-          p = Path("android/app/src/main/AndroidManifest.xml")
-          s = p.read_text(encoding="utf-8-sig")
-          i = s.find("<?xml")
+          source = Path("/tmp/nsync-native/AndroidManifest.xml")
+          target = Path("android/app/src/main/AndroidManifest.xml")
 
-          if i < 0:
-              raise SystemExit("XML declaration not found")
+          content = source.read_text(encoding="utf-8-sig")
+          index = content.find("<?xml")
 
-          p.write_text(s[i:].lstrip(), encoding="utf-8")
+          if index < 0:
+              raise SystemExit("XML declaration not found in AndroidManifest.xml")
+
+          target.write_text(content[index:].lstrip(), encoding="utf-8")
           PY
 
+          echo "Restored Kotlin files:"
+          ls -la "$NATIVE_DIR"
+
+      # 10. Verify MainActivity and plugin
+      - name: Verify NSYNC native plugin registration
+        run: |
+          set -e
+
+          MAIN="android/app/src/main/java/com/nsync/app/MainActivity.kt"
+          PLUGIN="android/app/src/main/java/com/nsync/app/NsyncRemotePlugin.kt"
+
+          test -f "$MAIN"
+          test -f "$PLUGIN"
+
+          grep -q 'registerPlugin(NsyncRemotePlugin::class.java)' "$MAIN"
+          grep -q '@CapacitorPlugin(name = "NsyncRemote")' "$PLUGIN"
+          grep -q 'fun ping(call: PluginCall)' "$PLUGIN"
+
+          echo "NSYNC native plugin registration verified."
+
+      # 11. Set application icon
       - name: Set NSYNC App Icon
         run: |
-          find . -maxdepth 3 -type f -iname "*.png"
-
           if [ -f "nsync_logo.png" ]; then
             mkdir -p android/app/src/main/res/drawable-nodpi
-            cp nsync_logo.png android/app/src/main/res/drawable-nodpi/nsync_logo.png
-            sed -i 's|android:icon="@mipmap/ic_launcher"|android:icon="@drawable/nsync_logo"|' android/app/src/main/AndroidManifest.xml
+
+            cp nsync_logo.png \
+              android/app/src/main/res/drawable-nodpi/nsync_logo.png
+
+            sed -i \
+              's|android:icon="@mipmap/ic_launcher"|android:icon="@drawable/nsync_logo"|' \
+              android/app/src/main/AndroidManifest.xml
           else
-            echo "Logo file nsync_logo.png not found; keeping default launcher icon."
+            echo "Logo not found. Using default Capacitor icon."
           fi
 
+      # 12. Configure Gradle dependencies
       - name: Configure Android Gradle
         run: |
           python3 - <<'PY'
           from pathlib import Path
 
-          p = Path("android/app/build.gradle")
-          s = p.read_text()
+          path = Path("android/app/build.gradle")
+          content = path.read_text()
 
-          packaging = '''
+          packaging = """
               packaging {
                   resources {
-                      excludes += ["META-INF/versions/9/OSGI-INF/MANIFEST.MF"]
+                      excludes += [
+                          "META-INF/versions/9/OSGI-INF/MANIFEST.MF"
+                      ]
                   }
               }
-          '''
+          """
 
-          if "META-INF/versions/9/OSGI-INF/MANIFEST.MF" not in s:
-              s = s.replace("android {", "android {" + packaging, 1)
+          if "META-INF/versions/9/OSGI-INF/MANIFEST.MF" not in content:
+              content = content.replace(
+                  "android {",
+                  "android {" + packaging,
+                  1
+              )
 
-          p.write_text(s)
+          path.write_text(content)
           PY
 
-          sed -i '/^dependencies {/a\    implementation "org.bouncycastle:bcprov-jdk18on:1.80"\n    implementation "org.bouncycastle:bcpkix-jdk18on:1.80"' android/app/build.gradle
+          sed -i '/^dependencies {/a\
+              implementation "org.bouncycastle:bcprov-jdk18on:1.80"\
+              implementation "org.bouncycastle:bcpkix-jdk18on:1.80"' \
+              android/app/build.gradle
 
+      # 13. Sync Capacitor
       - name: Sync Android
         run: npx cap sync android
 
+      # 14. Verify Android Manifest
       - name: Check Android Manifest
-        run: xmllint --noout android/app/src/main/AndroidManifest.xml
+        run: |
+          set -e
 
+          MANIFEST="android/app/src/main/AndroidManifest.xml"
+
+          xmllint --noout "$MANIFEST"
+
+          grep -q 'com.nsync.app.MainActivity' "$MANIFEST"
+
+          echo "Android Manifest verified."
+
+      # 15. Build APK
       - name: Build APK
         run: |
           cd android
+
           chmod +x gradlew
+
           ./gradlew assembleDebug --stacktrace
 
+      # 16. Verify APK
+      - name: Verify APK
+        run: |
+          test -f android/app/build/outputs/apk/debug/app-debug.apk
+
+          ls -lh android/app/build/outputs/apk/debug/app-debug.apk
+
+      # 17. Upload APK
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: NSYNC-Android-APK
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
+          retention-days: 7
