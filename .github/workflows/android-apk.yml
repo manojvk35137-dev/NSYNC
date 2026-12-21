@@ -25,7 +25,6 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: npm
 
       # 3. JAVA
       - name: Setup Java
@@ -167,7 +166,6 @@ jobs:
           test -f "$MANIFEST"
 
           sed -i '1s/^\xEF\xBB\xBF//' "$MANIFEST"
-
           sed -i '/^[[:space:]]*<?xml/d' "$MANIFEST"
 
           echo "Manifest prepared."
