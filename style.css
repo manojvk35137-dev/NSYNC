@@ -60,6 +60,8 @@ button:active {
     transform: scale(.96);
 }
 
+/* APP */
+
 .app {
     width: 100%;
     max-width: 540px;
@@ -190,9 +192,50 @@ button:active {
     border: 1px solid var(--border);
 }
 
+.secondary-btn:hover {
+    background: #2b3e5c;
+    border-color: #4385ff70;
+}
+
 .primary-btn:disabled,
 .secondary-btn:disabled {
     filter: grayscale(.5);
+}
+
+/* DISCONNECT BUTTON */
+
+.disconnect-btn {
+    width: 100%;
+    min-height: 47px;
+    margin-top: 8px;
+    padding: 0 17px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    border-radius: 13px;
+    background: linear-gradient(110deg, #a52e4b, #76233d);
+    border: 1px solid #ff547555;
+    color: #fff;
+    font-size: 13px;
+    font-weight: 800;
+    box-shadow: 0 7px 20px #ff54751c;
+}
+
+.disconnect-btn:hover {
+    background: linear-gradient(110deg, #c23b5b, #912844);
+    border-color: #ff5475;
+}
+
+.disconnect-btn svg {
+    width: 19px;
+    height: 19px;
+    flex-shrink: 0;
+    stroke: currentColor;
+}
+
+.disconnect-btn[hidden] {
+    display: none !important;
 }
 
 /* DISCOVERY */
@@ -477,6 +520,8 @@ input:focus {
     background: #542337;
     color: #ff8299;
 }
+
+/* REMOTE STATUS */
 
 .remote-status {
     text-align: center;
