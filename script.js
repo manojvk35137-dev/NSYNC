@@ -1,4 +1,3 @@
-
 import { Capacitor, registerPlugin } from "@capacitor/core";
 
 const NsyncRemote = registerPlugin("NsyncRemote");
@@ -817,7 +816,6 @@ async function finishPairing() {
         updateProtectUI();
     }
 }
-
 // ==========================================
 // CONNECT REMOTE SESSION
 // ==========================================
@@ -1035,6 +1033,18 @@ async function registerMouseListeners() {
     const plugin = getNativePlugin(false);
     if (!plugin) return;
 
+    // Remove old listeners to prevent duplicate events.
+    try {
+        await mouseConnectionListener?.remove();
+    } catch (_) {}
+
+    try {
+        await mouseRegistrationListener?.remove();
+    } catch (_) {}
+
+    mouseConnectionListener = null;
+    mouseRegistrationListener = null;
+
     try {
         mouseConnectionListener = await plugin.addListener(
             "mouseConnectionChanged",
@@ -1161,40 +1171,43 @@ async function chooseBluetoothTV() {
     const plugin = getNativePlugin(false);
     if (!plugin || protectEnabled) return;
 
-    const result = await plugin.getMouseDevices();
-    const devices = result?.devices || [];
-
-    if (!devices.length) {
-        toast("Pair your TV in phone Bluetooth settings first.");
-        return;
-    }
-
-    const options = devices.map((device, index) =>
-        `${index + 1}. ${device.name} (${device.address})`
-    ).join("\n");
-
-    const answer = window.prompt(
-        "Choose your paired TV by number:\n\n" + options
-    );
-
-    if (answer === null) return;
-
-    const index = Number(answer) - 1;
-
-    if (!Number.isInteger(index) || index < 0 || index >= devices.length) {
-        toast("Invalid device selection.");
-        return;
-    }
-
-    const device = devices[index];
-
     try {
+        const result = await plugin.getMouseDevices();
+        const devices = result?.devices || [];
+
+        if (!devices.length) {
+            toast(
+                "On your TV, open Bluetooth settings and pair with NSYNC Mouse. Then tap Connect Mouse again."
+            );
+            return;
+        }
+
+        const options = devices.map((device, index) =>
+            `${index + 1}. ${device.name} (${device.address})`
+        ).join("\n");
+
+        const answer = window.prompt(
+            "Choose your paired TV by number:\n\n" + options
+        );
+
+        if (answer === null) return;
+
+        const index = Number(answer) - 1;
+
+        if (!Number.isInteger(index) || index < 0 || index >= devices.length) {
+            toast("Invalid device selection.");
+            return;
+        }
+
+        const device = devices[index];
+
         await plugin.connectMouse({
             address: device.address
         });
 
         updateMouseStatus("Connection request sent. Waiting for TV...");
         toast("Connecting to " + device.name + "...");
+
     } catch (error) {
         toast(error.message || "Mouse connection failed.");
     }
@@ -1280,11 +1293,7 @@ function updateMousePointer() {
 function handleTouchpadStart(event) {
     if (protectEnabled) return;
 
-    if (!mouseConnected || !mouseReady) {
-        toast("Connect Bluetooth mouse first.");
-        return;
-    }
-
+    // Local cursor preview works even before Bluetooth connects.
     mousePointerActive = true;
 
     const point = event.touches?.[0] || event;
@@ -1328,6 +1337,7 @@ function handleTouchpadMove(event) {
 
     updateMousePointer();
 
+    // Sends movement only when Bluetooth mouse is connected.
     sendMouseMovement(dx * 1.5, dy * 1.5);
 
     event.preventDefault?.();
