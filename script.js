@@ -1,4 +1,3 @@
-
 import { Capacitor, registerPlugin } from "@capacitor/core";
 
 const NsyncRemote = registerPlugin("NsyncRemote");
@@ -12,21 +11,17 @@ const $ = (id) => document.getElementById(id);
 const el = {
     connectionDot: $("connectionDot"),
     connectionStatus: $("connectionStatus"),
-
     findTvBtn: $("findTvBtn"),
     stopDiscoveryBtn: $("stopDiscoveryBtn"),
     discoveryStatus: $("discoveryStatus"),
     deviceList: $("deviceList"),
-
     tvIp: $("tvIp"),
     manualConnectBtn: $("manualConnectBtn"),
-
     selectedPanel: $("selectedPanel"),
     selectedTvName: $("selectedTvName"),
     selectedTvIp: $("selectedTvIp"),
     connectBtn: $("connectBtn"),
     disconnectBtn: $("disconnectBtn"),
-
     pairingPanel: $("pairingPanel"),
     pairingStatus: $("pairingStatus"),
     startPairingBtn: $("startPairingBtn"),
@@ -34,11 +29,9 @@ const el = {
     pairingPin: $("pairingPin"),
     finishPairingBtn: $("finishPairingBtn"),
     cancelPairingBtn: $("cancelPairingBtn"),
-
     protectStatus: $("protectStatus"),
     protectDescription: $("protectDescription"),
     protectToggle: $("protectToggle"),
-
     remotePanel: $("remotePanel"),
     remoteStatus: $("remoteStatus"),
     toast: $("toast")
@@ -166,11 +159,13 @@ function updateProtectUI() {
     }
 
     if (el.connectBtn) {
-        el.connectBtn.disabled = protectEnabled || !selectedTV || busy;
+        el.connectBtn.disabled =
+            protectEnabled || !selectedTV || busy;
     }
 
     if (el.startPairingBtn) {
-        el.startPairingBtn.disabled = protectEnabled || !selectedTV || busy;
+        el.startPairingBtn.disabled =
+            protectEnabled || !selectedTV || busy;
     }
 
     if (protectEnabled) {
@@ -181,8 +176,19 @@ function updateProtectUI() {
         if (el.remotePanel) el.remotePanel.hidden = true;
         if (el.pinSection) el.pinSection.hidden = true;
 
+        if (el.disconnectBtn) el.disconnectBtn.hidden = true;
+        if (el.connectBtn) el.connectBtn.hidden = false;
+
         setConnectionStatus("PROTECTED", false);
         setPairingStatus("Protect Mode is active.");
+    } else {
+        if (el.disconnectBtn) {
+            el.disconnectBtn.hidden = !remoteConnected;
+        }
+
+        if (el.connectBtn) {
+            el.connectBtn.hidden = remoteConnected;
+        }
     }
 }
 
@@ -242,7 +248,6 @@ function updateSelectedTV() {
     if (!selectedTV) {
         if (el.selectedPanel) el.selectedPanel.hidden = true;
         if (el.connectBtn) el.connectBtn.disabled = true;
-
         return;
     }
 
@@ -258,6 +263,7 @@ function updateSelectedTV() {
 
     if (el.connectBtn) {
         el.connectBtn.disabled = protectEnabled || busy;
+        el.connectBtn.hidden = remoteConnected;
     }
 }
 
@@ -290,6 +296,8 @@ async function selectTV(tv) {
 
         if (el.remotePanel) el.remotePanel.hidden = true;
         if (el.pinSection) el.pinSection.hidden = true;
+        if (el.disconnectBtn) el.disconnectBtn.hidden = true;
+        if (el.connectBtn) el.connectBtn.hidden = false;
 
         updateSelectedTV();
 
@@ -338,7 +346,6 @@ function renderTV(tv) {
     const button = document.createElement("button");
     button.type = "button";
     button.textContent = "Select";
-
     button.addEventListener("click", () => selectTV(tv));
 
     item.append(details, button);
@@ -517,7 +524,6 @@ el.manualConnectBtn?.addEventListener("click", async () => {
 // ==========================================
 
 el.connectBtn?.addEventListener("click", startPairing);
-
 el.startPairingBtn?.addEventListener("click", startPairing);
 
 async function startPairing() {
@@ -639,6 +645,7 @@ async function finishPairing() {
         toast(error.message || "Could not verify PIN.");
     } finally {
         busy = false;
+        updateSelectedTV();
     }
 }
 
@@ -667,6 +674,8 @@ async function connectRemote() {
     paired = true;
 
     if (el.remotePanel) el.remotePanel.hidden = false;
+    if (el.disconnectBtn) el.disconnectBtn.hidden = false;
+    if (el.connectBtn) el.connectBtn.hidden = true;
 
     setConnectionStatus("CONNECTED", true);
     setPairingStatus("Connected to " + selectedTV.name);
@@ -711,17 +720,14 @@ const KEY_CODES = {
     POWER: 26,
     HOME: 3,
     BACK: 4,
-
     UP: 19,
     DOWN: 20,
     LEFT: 21,
     RIGHT: 22,
     CENTER: 23,
-
     VOLUME_UP: 24,
     VOLUME_DOWN: 25,
     MUTE: 164,
-
     REWIND: 89,
     PLAY_PAUSE: 85,
     FAST_FORWARD: 90
@@ -743,7 +749,6 @@ async function sendKey(key) {
     }
 
     const plugin = getNativePlugin();
-
     if (!plugin) return;
 
     const keyCode = KEY_CODES[key];
@@ -760,6 +765,8 @@ async function sendKey(key) {
         paired = false;
 
         if (el.remotePanel) el.remotePanel.hidden = true;
+        if (el.disconnectBtn) el.disconnectBtn.hidden = true;
+        if (el.connectBtn) el.connectBtn.hidden = false;
 
         setConnectionStatus("DISCONNECTED", false);
         toast(error.message || "Remote command failed.");
@@ -811,9 +818,7 @@ document.querySelectorAll("[data-app]").forEach(button => {
 
         try {
             toast("Opening " + SUPPORTED_APPS[app] + "...");
-
             await plugin.launchApp({ app });
-
         } catch (error) {
             toast(error.message || "Could not launch app.");
         }
@@ -832,7 +837,9 @@ async function disconnectTV() {
     try {
         await plugin?.disconnectRemote();
     } catch (error) {
-        console.warn(error);
+        console.warn("Disconnect error:", error);
+        toast("Disconnect request failed.");
+        return;
     }
 
     remoteConnected = false;
@@ -840,6 +847,8 @@ async function disconnectTV() {
     pairingStarted = false;
 
     if (el.remotePanel) el.remotePanel.hidden = true;
+    if (el.disconnectBtn) el.disconnectBtn.hidden = true;
+    if (el.connectBtn) el.connectBtn.hidden = false;
     if (el.pinSection) el.pinSection.hidden = true;
 
     setConnectionStatus("DISCONNECTED", false);
