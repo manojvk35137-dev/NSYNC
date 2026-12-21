@@ -608,14 +608,6 @@ document.getElementById("homeFindBtn").addEventListener("click",()=>{
 
 protectToggle.addEventListener("change",updateProtectUI);
 
-document.getElementById("openMouseMode").addEventListener("click",()=>{
-  if(!protectToggle.checked)setMouseMode(true);
-});
-
-document.getElementById("closeMouseMode").addEventListener("click",()=>{
-  setMouseMode(false);
-});
-
 function showToast(message){
   const toast=document.getElementById("toast");
   toast.textContent=message;
@@ -623,44 +615,6 @@ function showToast(message){
   clearTimeout(window.__nsyncToastTimer);
   window.__nsyncToastTimer=setTimeout(()=>toast.hidden=true,2400);
 }
-
-/* Mouse preview only. Native Bluetooth HID will be connected in script.js/plugin. */
-const pad=document.getElementById("mouseTouchpad");
-const pointer=document.getElementById("mousePointer");
-let dragging=false;
-
-function movePointer(e){
-  const r=pad.getBoundingClientRect();
-  const x=Math.max(8,Math.min(r.width-8,e.clientX-r.left));
-  const y=Math.max(8,Math.min(r.height-8,e.clientY-r.top));
-  pointer.style.left=x+"px";
-  pointer.style.top=y+"px";
-  pointer.style.display="block";
-}
-
-pad.addEventListener("pointerdown",e=>{
-  dragging=true;
-  pad.setPointerCapture(e.pointerId);
-  movePointer(e);
-});
-
-pad.addEventListener("pointermove",e=>{
-  if(dragging)movePointer(e);
-});
-
-pad.addEventListener("pointerup",()=>dragging=false);
-pad.addEventListener("pointercancel",()=>dragging=false);
-
-/* Temporary UI responses until native mouse bridge is added. */
-document.getElementById("mouseConnectBtn").addEventListener("click",()=>{
-  showToast("Bluetooth mouse connection will be enabled by the native plugin.");
-});
-
-["mouseLeftClick","mouseRightClick","mouseScrollUp","mouseScrollDown"].forEach(id=>{
-  document.getElementById(id).addEventListener("click",()=>{
-    showToast("Native Bluetooth mouse support is not connected yet.");
-  });
-});
 
 /* CUSTOM APP LIBRARY */
 const STORAGE_KEY="nsync_custom_tv_apps_v1";
