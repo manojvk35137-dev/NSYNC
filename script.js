@@ -1,4 +1,22 @@
 
+import { Capacitor, registerPlugin } from "@capacitor/core";
+
+const NsyncRemote = registerPlugin("NsyncRemote");
+
+let NativeRemote = null;
+
+function getNativePlugin(showError = true) {
+    if (!Capacitor.isNativePlatform()) {
+        if (showError) {
+            toast("Open the installed NSYNC Android APK to connect.");
+        }
+        return null;
+    }
+
+    NativeRemote = NsyncRemote;
+    return NativeRemote;
+}
+
 /* ==========================================
    NSYNC UNIVERSAL TV REMOTE
    Native Plugin + TV Discovery + Protect Mode
