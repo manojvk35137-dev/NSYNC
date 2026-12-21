@@ -121,6 +121,138 @@ jobs:
           set -e
           npx cap sync android
 
+      # 9A. GENERATE PREMIUM NSYNC APP ICON
+      - name: Generate NSYNC App Icon
+        run: |
+          set -e
+
+          echo "Checking NSYNC logo..."
+
+          test -s nsync-logo.png
+
+          python3 -m pip install Pillow
+
+          python3 - <<'PY'
+          from PIL import Image
+          from pathlib import Path
+          import xml.etree.ElementTree as ET
+
+          source = Image.open("nsync-logo.png").convert("RGBA")
+
+          # Create square icon canvas
+          size = max(source.size)
+
+          canvas = Image.new(
+              "RGBA",
+              (size, size),
+              (7, 13, 32, 255)
+          )
+
+          source.thumbnail(
+              (size, size),
+              Image.Resampling.LANCZOS
+          )
+
+          x = (size - source.width) // 2
+          y = (size - source.height) // 2
+
+          canvas.alpha_composite(source, (x, y))
+
+          res = Path("android/app/src/main/res")
+
+          # Generate launcher icons
+          icon_sizes = {
+              "mipmap-mdpi": 48,
+              "mipmap-hdpi": 72,
+              "mipmap-xhdpi": 96,
+              "mipmap-xxhdpi": 144,
+              "mipmap-xxxhdpi": 192
+          }
+
+          for folder, pixels in icon_sizes.items():
+              target = res / folder
+              target.mkdir(parents=True, exist_ok=True)
+
+              icon = canvas.resize(
+                  (pixels, pixels),
+                  Image.Resampling.LANCZOS
+              )
+
+              icon.save(target / "ic_launcher.png")
+
+          # Generate adaptive icon foreground
+          drawable = res / "drawable"
+          drawable.mkdir(parents=True, exist_ok=True)
+
+          foreground = canvas.resize(
+              (432, 432),
+              Image.Resampling.LANCZOS
+          )
+
+          foreground.save(
+              drawable / "nsync_launcher.png"
+          )
+
+          # Generate adaptive background color
+          values = res / "values"
+          values.mkdir(parents=True, exist_ok=True)
+
+          (values / "nsync_icon_background.xml").write_text(
+              '''<resources>
+                  <color name="nsync_icon_background">#070D20</color>
+              </resources>''',
+              encoding="utf-8"
+          )
+
+          # Generate adaptive launcher icon
+          adaptive = res / "mipmap-anydpi-v26"
+          adaptive.mkdir(parents=True, exist_ok=True)
+
+          (adaptive / "ic_launcher.xml").write_text(
+              '''<?xml version="1.0" encoding="utf-8"?>
+          <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+              <background android:drawable="@color/nsync_icon_background"/>
+              <foreground android:drawable="@drawable/nsync_launcher"/>
+          </adaptive-icon>''',
+              encoding="utf-8"
+          )
+
+          # Set launcher icon in AndroidManifest
+          manifest = Path(
+              "android/app/src/main/AndroidManifest.xml"
+          )
+
+          tree = ET.parse(manifest)
+          root = tree.getroot()
+
+          android_ns = "{http://schemas.android.com/apk/res/android}"
+
+          application = root.find("application")
+
+          if application is None:
+              raise SystemExit("Application tag not found.")
+
+          application.set(
+              android_ns + "icon",
+              "@mipmap/ic_launcher"
+          )
+
+          application.set(
+              android_ns + "roundIcon",
+              "@mipmap/ic_launcher"
+          )
+
+          tree.write(
+              manifest,
+              encoding="utf-8",
+              xml_declaration=True
+          )
+
+          print("NSYNC Premium App Icon generated successfully.")
+          PY
+
+          echo "Launcher icon ready."
+
       # 10. CONFIGURE GRADLE
       - name: Configure Android Gradle
         run: |
@@ -148,7 +280,12 @@ jobs:
                   "        classpath 'org.jetbrains.kotlin:kotlin-gradle-plugin:2.0.21'"
               )
 
-              s, count = re.subn(pattern, replacement, s, count=1)
+              s, count = re.subn(
+                  pattern,
+                  replacement,
+                  s,
+                  count=1
+              )
 
               if count != 1:
                   raise SystemExit(
@@ -165,22 +302,27 @@ jobs:
           p = Path("android/app/build.gradle")
           s = p.read_text()
 
-          # Remove invalid Capacitor Gradle plugin.
+          # Remove invalid Capacitor Gradle plugin
           s = re.sub(
               r"(?m)^\s*id\s+['\"]com\.capacitorjs\.android['\"]\s*\n",
               "",
               s
           )
 
-          # Apply Kotlin plugin.
+          # Apply Kotlin plugin
           if "org.jetbrains.kotlin.android" not in s and \
              "kotlin-android" not in s:
 
               if "plugins {" in s:
-                  match = re.search(r"(?ms)^plugins\s*\{.*?^\}", s)
+                  match = re.search(
+                      r"(?ms)^plugins\s*\{.*?^\}",
+                      s
+                  )
 
                   if not match:
-                      raise SystemExit("Could not parse plugins block.")
+                      raise SystemExit(
+                          "Could not parse plugins block."
+                      )
 
                   s = (
                       s[:match.end()]
@@ -193,7 +335,7 @@ jobs:
                       + s
                   )
 
-          # Add BouncyCastle dependencies.
+          # Add BouncyCastle dependencies
           if "org.bouncycastle:bcprov-jdk18on:1.80" not in s:
               s += """
 
@@ -203,7 +345,7 @@ jobs:
           }
           """
 
-          # Fix duplicate META-INF resource.
+          # Fix duplicate META-INF resource
           if "META-INF/versions/9/OSGI-INF/MANIFEST.MF" not in s:
               s += """
 
@@ -247,6 +389,7 @@ jobs:
 
           test -f gradlew
           test -f gradle/wrapper/gradle-wrapper.jar
+
           chmod +x gradlew
 
           echo "Gradle wrapper ready."
