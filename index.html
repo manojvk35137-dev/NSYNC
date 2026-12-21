@@ -392,6 +392,23 @@ button:disabled {
     margin: 0;
 }
 
+/* CREATOR CREDIT */
+.home-credit {
+    width: 100%;
+    text-align: center;
+    padding: 5px 0 2px;
+    margin-top: auto;
+    font-size: 10px;
+    color: #8290a8;
+    letter-spacing: 1px;
+    flex-shrink: 0;
+}
+
+.home-credit span {
+    color: var(--cyan);
+    font-weight: 800;
+}
+
 /* INPUTS */
 input[type="text"] {
     width: 100%;
@@ -852,6 +869,10 @@ label {
                 </p>
             </div>
 
+            <div class="home-credit">
+                Created by <span>Nidhin</span>
+            </div>
+
         </section>
 
         <!-- DEVICES -->
@@ -1102,7 +1123,7 @@ label {
 
     </main>
 
-    <!-- HIDDEN COMPATIBILITY ELEMENTS FOR EXISTING SCRIPT -->
+    <!-- HIDDEN COMPATIBILITY ELEMENTS -->
     <section hidden>
         <span id="protectStatus">Protect Mode OFF</span>
         <p id="protectDescription">Remote commands are allowed.</p>
@@ -1143,7 +1164,16 @@ label {
     const views = document.querySelectorAll(".page-view");
     const navItems = document.querySelectorAll(".nav-item");
 
+    const protectToggle = document.getElementById("protectToggle");
+    const remoteNav = document.querySelector('[data-view="remoteView"]');
+    const remoteView = document.getElementById("remoteView");
+
     function showView(viewId) {
+
+        // Protect Mode ON ആണെങ്കിൽ Remote തുറക്കരുത്
+        if (protectToggle.checked && viewId === "remoteView") {
+            viewId = "homeView";
+        }
 
         views.forEach(view => {
             view.classList.toggle("active", view.id === viewId);
@@ -1155,7 +1185,21 @@ label {
                 item.dataset.view === viewId
             );
         });
+    }
 
+    function updateProtectUI() {
+
+        const enabled = protectToggle.checked;
+
+        // Remote tab hide/show
+        remoteNav.hidden = enabled;
+
+        if (enabled) {
+            remoteView.classList.remove("active");
+
+            // Remote open ആയിരുന്നെങ്കിൽ Home-ലേക്ക് മാറ്റുക
+            showView("homeView");
+        }
     }
 
     navItems.forEach(item => {
@@ -1174,6 +1218,15 @@ label {
         ?.addEventListener("click", () => {
             showView("devicesView");
         });
+
+    // Protect Mode toggle
+    protectToggle.addEventListener("change", updateProtectUI);
+
+    // Initialize after module scripts have initialized
+    document.addEventListener("DOMContentLoaded", updateProtectUI);
+
+    // Initial UI
+    updateProtectUI();
 
 })();
 </script>
