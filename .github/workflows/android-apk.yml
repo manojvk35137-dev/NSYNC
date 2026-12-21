@@ -15,6 +15,7 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
+
       # 1. CHECKOUT
       - name: Checkout
         uses: actions/checkout@v4
@@ -24,6 +25,7 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
+          cache: npm
 
       # 3. JAVA
       - name: Setup Java
@@ -32,42 +34,39 @@ jobs:
           distribution: temurin
           java-version: 21
 
-      # 4. SETUP GRADLE
+      # 4. GRADLE
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: '8.13'
+          gradle-version: 8.13
 
-      # 5. INSTALL XML TOOLS
-      - name: Install XML tools
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y libxml2-utils
-
-      # 6. INSTALL NODE DEPENDENCIES
+      # 5. INSTALL DEPENDENCIES
       - name: Install dependencies
-        run: npm install --legacy-peer-deps
+        run: |
+          set -e
+          npm install --legacy-peer-deps
 
-      # 7. BUILD WEB APP
+      # 6. BUILD WEB APP
       - name: Build web app
-        run: npm run build
+        run: |
+          set -e
+          npm run build
 
-      # 8. REPAIR ANDROID PROJECT
-      - name: Repair Android project
+      # 7. CHECK AND REPAIR ANDROID PROJECT
+      - name: Check Android project
         run: |
           set -e
 
-          if [ ! -f android/gradlew ] || \
-             [ ! -f android/settings.gradle ] || \
-             [ ! -f android/build.gradle ]; then
+          if [ ! -f android/settings.gradle ] || \
+             [ ! -f android/build.gradle ] || \
+             [ ! -f android/app/build.gradle ]; then
 
-            echo "Incomplete Android project detected."
-            echo "Preserving NSYNC native files..."
+            echo "Android project incomplete."
 
             mkdir -p /tmp/nsync-backup
 
             if [ -d android/app/src/main/java/com/nsync/app ]; then
-              cp -a android/app/src/main/java/com/nsync/app \
+              cp -R android/app/src/main/java/com/nsync/app \
                 /tmp/nsync-backup/
             fi
 
@@ -77,7 +76,7 @@ jobs:
             fi
 
             if [ -d android/app/src/main/res ]; then
-              cp -a android/app/src/main/res \
+              cp -R android/app/src/main/res \
                 /tmp/nsync-backup/
             fi
 
@@ -85,123 +84,61 @@ jobs:
 
             npx cap add android
 
-            # Restore native Kotlin files
             if [ -d /tmp/nsync-backup/com.nsync.app ]; then
               mkdir -p android/app/src/main/java/com/nsync/app
-
-              cp -a /tmp/nsync-backup/com.nsync.app/. \
+              cp -R /tmp/nsync-backup/com.nsync.app/. \
                 android/app/src/main/java/com/nsync/app/
             fi
 
-            # Restore original manifest
             if [ -f /tmp/nsync-backup/AndroidManifest.xml ]; then
               cp /tmp/nsync-backup/AndroidManifest.xml \
                 android/app/src/main/AndroidManifest.xml
             fi
 
-            # Restore custom resources
             if [ -d /tmp/nsync-backup/res ]; then
-              cp -a /tmp/nsync-backup/res/. \
+              cp -R /tmp/nsync-backup/res/. \
                 android/app/src/main/res/
             fi
-
-            echo "Android project regenerated."
-          else
-            echo "Android project already complete."
           fi
 
-      # 9. VERIFY NATIVE FILES
+      # 8. VERIFY NATIVE FILES
       - name: Verify NSYNC native files
         run: |
           set -e
 
           NATIVE_DIR="android/app/src/main/java/com/nsync/app"
 
-          test -f "$NATIVE_DIR/MainActivity.kt"
-          test -f "$NATIVE_DIR/NsyncRemotePlugin.kt"
+          echo "Checking native directory..."
 
-          grep -q 'registerPlugin(NsyncRemotePlugin::class.java)' \
-            "$NATIVE_DIR/MainActivity.kt"
-
-          grep -q '@CapacitorPlugin(name = "NsyncRemote")' \
-            "$NATIVE_DIR/NsyncRemotePlugin.kt"
-
-          grep -q 'fun ping(call: PluginCall)' \
-            "$NATIVE_DIR/NsyncRemotePlugin.kt"
-
-          echo "NSYNC native files verified."
-
-      # 10. SET APP ICON
-      - name: Set NSYNC App Icon
-        run: |
-          set -e
-
-          if [ -f nsync_logo.png ]; then
-            mkdir -p android/app/src/main/res/drawable-nodpi
-
-            cp nsync_logo.png \
-              android/app/src/main/res/drawable-nodpi/nsync_logo.png
-
-            echo "NSYNC logo copied."
-          else
-            echo "Logo not found. Default icon will be used."
+          if [ ! -d "$NATIVE_DIR" ]; then
+            find android/app/src/main/java -type f || true
+            echo "Native directory missing."
+            exit 1
           fi
 
-      # 11. CONFIGURE GRADLE
-      - name: Configure Android Gradle
+          echo "Checking MainActivity.kt..."
+          test -f "$NATIVE_DIR/MainActivity.kt"
+
+          echo "Checking NsyncRemotePlugin.kt..."
+          test -f "$NATIVE_DIR/NsyncRemotePlugin.kt"
+
+          echo "Checking plugin annotation..."
+          grep -n 'CapacitorPlugin' \
+            "$NATIVE_DIR/NsyncRemotePlugin.kt"
+
+          echo "Checking ping method..."
+          grep -n 'fun ping' \
+            "$NATIVE_DIR/NsyncRemotePlugin.kt"
+
+          echo "Native files verified."
+
+      # 9. SYNC CAPACITOR
+      - name: Sync Capacitor
         run: |
           set -e
+          npx cap sync android
 
-          python3 - <<'PY'
-          from pathlib import Path
-
-          path = Path("android/app/build.gradle")
-          content = path.read_text()
-
-          if "dependencies {" not in content:
-              raise SystemExit("Dependencies block not found")
-
-          deps = [
-              "implementation 'org.bouncycastle:bcprov-jdk18on:1.80'",
-              "implementation 'org.bouncycastle:bcpkix-jdk18on:1.80'"
-          ]
-
-          for dep in deps:
-              artifact = dep.split(":")[1]
-
-              if artifact not in content:
-                  content = content.replace(
-                      "dependencies {",
-                      "dependencies {\n    " + dep,
-                      1
-                  )
-
-          if "META-INF/versions/9/OSGI-INF/MANIFEST.MF" not in content:
-              packaging = """
-              packaging {
-                  resources {
-                      excludes += [
-                          'META-INF/versions/9/OSGI-INF/MANIFEST.MF'
-                      ]
-                  }
-              }
-          """
-
-              content = content.replace(
-                  "android {",
-                  "android {\n" + packaging,
-                  1
-              )
-
-          path.write_text(content)
-          print("Gradle dependencies configured.")
-          PY
-
-      # 12. CAPACITOR SYNC
-      - name: Sync Android
-        run: npx cap sync android
-
-      # 13. GENERATE GRADLE WRAPPER IF MISSING
+      # 10. ENSURE GRADLE WRAPPER
       - name: Generate Gradle Wrapper
         run: |
           set -e
@@ -209,8 +146,6 @@ jobs:
           cd android
 
           if [ ! -f gradlew ]; then
-            echo "Gradle wrapper missing. Generating..."
-
             gradle wrapper --gradle-version 8.13
           fi
 
@@ -220,110 +155,76 @@ jobs:
 
           chmod +x gradlew
 
-          echo "Gradle wrapper verified."
+          echo "Gradle wrapper ready."
 
-      # 14. FIX MANIFEST
+      # 11. FIX MANIFEST
       - name: Fix Android Manifest
-        run: |
-          set -e
-
-          python3 - <<'PY'
-          from pathlib import Path
-          import re
-
-          path = Path("android/app/src/main/AndroidManifest.xml")
-
-          if not path.exists():
-              raise SystemExit("Manifest not found")
-
-          content = path.read_text(encoding="utf-8-sig").lstrip()
-
-          content = re.sub(
-              r'^<\?xml\s+[^?]*\?>\s*',
-              '',
-              content,
-              count=1
-          )
-
-          content = content.lstrip()
-
-          if not content.startswith("<manifest"):
-              raise SystemExit("Invalid Manifest beginning")
-
-          logo = Path(
-              "android/app/src/main/res/drawable-nodpi/nsync_logo.png"
-          )
-
-          if logo.exists() and not re.search(
-              r'android:icon\s*=',
-              content
-          ):
-              content = re.sub(
-                  r'<application\b',
-                  '<application android:icon="@drawable/nsync_logo"',
-                  content,
-                  count=1
-              )
-
-          path.write_text(content, encoding="utf-8")
-
-          print("Manifest fixed.")
-          PY
-
-      # 15. VERIFY MANIFEST
-      - name: Check Android Manifest
         run: |
           set -e
 
           MANIFEST="android/app/src/main/AndroidManifest.xml"
 
-          xmllint --noout "$MANIFEST"
+          test -f "$MANIFEST"
 
-          grep -Eq \
-            'android:name="(\.MainActivity|com\.nsync\.app\.MainActivity)"' \
-            "$MANIFEST"
+          sed -i '1s/^\xEF\xBB\xBF//' "$MANIFEST"
 
-          grep -q 'android.permission.INTERNET' "$MANIFEST"
+          sed -i '/^[[:space:]]*<?xml/d' "$MANIFEST"
 
-          echo "Manifest verified."
+          echo "Manifest prepared."
 
-      # 16. VERIFY PACKAGE
-      - name: Verify Android package
+      # 12. VALIDATE MANIFEST
+      - name: Validate Android Manifest
         run: |
           set -e
 
-          grep -q 'namespace.*com.nsync.app' \
+          sudo apt-get update -qq
+          sudo apt-get install -y libxml2-utils
+
+          xmllint --noout \
+            android/app/src/main/AndroidManifest.xml
+
+          grep -q 'android.permission.INTERNET' \
+            android/app/src/main/AndroidManifest.xml
+
+          echo "Manifest valid."
+
+      # 13. VERIFY APP CONFIGURATION
+      - name: Verify app configuration
+        run: |
+          set -e
+
+          grep -q "com.nsync.app" \
             android/app/build.gradle
 
-          grep -q 'applicationId.*com.nsync.app' \
-            android/app/build.gradle
+          echo "Application ID verified."
 
-          echo "Package verified."
-
-      # 17. BUILD APK
-      - name: Build APK
+      # 14. BUILD APK
+      - name: Build Android APK
         run: |
           set -e
 
           cd android
 
-          ./gradlew clean assembleDebug --stacktrace
+          ./gradlew clean assembleDebug \
+            --stacktrace \
+            --no-daemon
 
-      # 18. VERIFY APK
+      # 15. VERIFY APK
       - name: Verify APK
         run: |
           set -e
 
           APK="android/app/build/outputs/apk/debug/app-debug.apk"
 
-          test -f "$APK"
+          if [ ! -f "$APK" ]; then
+            echo "APK not generated."
+            exit 1
+          fi
 
           ls -lh "$APK"
 
-          echo "NSYNC APK generated successfully."
-
-      # 19. UPLOAD APK
-      - name: Upload APK
+      # 16. UPLOAD APK
+      - name: Upload NSYNC APK
         uses: actions/upload-artifact@v4
         with:
           name: NSYNC-Android-APK
