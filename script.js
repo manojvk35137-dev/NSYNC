@@ -1,12 +1,8 @@
 
 import { Capacitor, registerPlugin } from "@capacitor/core";
 
-// ==========================================
-// NSYNC NATIVE PLUGIN
-// ==========================================
-
 const NsyncRemote = registerPlugin("NsyncRemote");
-const $ = (id) => document.getElementById(id);
+const $ = id => document.getElementById(id);
 
 const el = {
     connectionDot: $("connectionDot"),
@@ -36,7 +32,6 @@ const el = {
     remoteStatus: $("remoteStatus"),
     toast: $("toast"),
 
-    // Mouse UI
     openMouseMode: $("openMouseMode"),
     mousePanel: $("mousePanel"),
     closeMouseMode: $("closeMouseMode"),
@@ -45,11 +40,15 @@ const el = {
     mouseLeftClick: $("mouseLeftClick"),
     mouseRightClick: $("mouseRightClick"),
     mouseScrollUp: $("mouseScrollUp"),
-    mouseScrollDown: $("mouseScrollDown")
+    mouseScrollDown: $("mouseScrollDown"),
+    mouseStatus: $("mouseStatus"),
+    mouseStatusDot: $("mouseStatusDot"),
+    mouseConnectBtn: $("mouseConnectBtn"),
+    mouseNote: $("mouseNote")
 };
 
 // ==========================================
-// APPLICATION STATE
+// STATE
 // ==========================================
 
 let selectedTV = null;
@@ -78,11 +77,13 @@ let mouseReady = false;
 let mouseConnected = false;
 let mouseStarting = false;
 let mouseButtons = 0;
+
 let mousePointerX = 50;
 let mousePointerY = 50;
 let mouseLastX = 0;
 let mouseLastY = 0;
 let mousePointerActive = false;
+
 let mouseMoveQueue = Promise.resolve();
 
 // ==========================================
@@ -116,13 +117,15 @@ function toast(message) {
         return;
     }
 
-    el.toast.textContent = message;
-    el.toast.classList.add("show");
-
     clearTimeout(toastTimer);
+
+    el.toast.textContent = String(message);
+    el.toast.hidden = false;
+    el.toast.classList.add("show");
 
     toastTimer = setTimeout(() => {
         el.toast.classList.remove("show");
+        el.toast.hidden = true;
     }, 2800);
 }
 
@@ -145,6 +148,55 @@ function setConnectionStatus(message, connected = false) {
 function setPairingStatus(message) {
     if (el.pairingStatus) {
         el.pairingStatus.textContent = message;
+    }
+}
+
+function updateMouseStatus(message, connected = false) {
+    if (el.mouseStatus) {
+        el.mouseStatus.textContent = message;
+    }
+
+    el.mouseStatusDot?.classList.toggle("connected", connected);
+
+    if (el.mouseConnectBtn) {
+        el.mouseConnectBtn.disabled =
+            protectEnabled || mouseStarting;
+    }
+
+    if (el.mouseNote) {
+        el.mouseNote.textContent = message;
+    }
+}
+
+function refreshMouseStatus() {
+    if (protectEnabled) {
+        updateMouseStatus("Blocked by Protect Mode");
+        return;
+    }
+
+    if (mouseConnected) {
+        updateMouseStatus("TV mouse connected", true);
+        if (el.mouseConnectBtn) {
+            el.mouseConnectBtn.textContent = "Connected";
+            el.mouseConnectBtn.disabled = true;
+        }
+        return;
+    }
+
+    if (mouseReady) {
+        updateMouseStatus("Mouse ready — select your TV");
+        if (el.mouseConnectBtn) {
+            el.mouseConnectBtn.textContent = "Connect TV";
+            el.mouseConnectBtn.disabled = false;
+        }
+        return;
+    }
+
+    updateMouseStatus("Not connected");
+
+    if (el.mouseConnectBtn) {
+        el.mouseConnectBtn.textContent = "Connect Mouse";
+        el.mouseConnectBtn.disabled = protectEnabled || mouseStarting;
     }
 }
 
@@ -237,6 +289,10 @@ function updateProtectUI() {
         if (el.disconnectBtn) el.disconnectBtn.hidden = true;
         if (el.connectBtn) el.connectBtn.hidden = false;
 
+        mouseReady = false;
+        mouseConnected = false;
+        mouseButtons = 0;
+
         setConnectionStatus("PROTECTED", false);
         setPairingStatus("Protect Mode is active.");
     } else {
@@ -248,6 +304,8 @@ function updateProtectUI() {
             el.connectBtn.hidden = remoteConnected;
         }
     }
+
+    refreshMouseStatus();
 }
 
 // ==========================================
@@ -289,6 +347,7 @@ async function setProtectMode(enabled) {
             protectEnabled = true;
             mouseReady = false;
             mouseConnected = false;
+            mouseButtons = 0;
 
             await stopDiscovery();
             resetRemoteUI("PROTECTED");
@@ -885,10 +944,6 @@ async function sendKey(key) {
     }
 }
 
-// ==========================================
-// REMOTE BUTTONS
-// ==========================================
-
 document.querySelectorAll("[data-key]").forEach(button => {
     button.addEventListener("click", () => {
         sendKey(button.dataset.key);
@@ -986,10 +1041,17 @@ async function registerMouseListeners() {
             event => {
                 mouseConnected = event.connected === true;
 
+                refreshMouseStatus();
+
                 if (mouseConnected) {
                     toast("Bluetooth mouse connected.");
                 } else {
-                    toast("Bluetooth mouse disconnected.");
+                    mouseButtons = 0;
+                    mousePointerActive = false;
+
+                    if (!protectEnabled) {
+                        toast("Bluetooth mouse disconnected.");
+                    }
                 }
             }
         );
@@ -998,6 +1060,7 @@ async function registerMouseListeners() {
             "mouseRegistrationChanged",
             event => {
                 mouseReady = event.registered === true;
+                refreshMouseStatus();
             }
         );
     } catch (error) {
@@ -1024,7 +1087,7 @@ function openMousePanel() {
         el.mousePanel.hidden = false;
     }
 
-    startBluetoothMouse();
+    refreshMouseStatus();
 }
 
 function closeMousePanel() {
@@ -1048,12 +1111,13 @@ async function startBluetoothMouse() {
 
     if (!plugin || protectEnabled || mouseStarting) return;
 
-    if (mouseConnected && mouseReady) {
-        toast("Mouse is ready.");
+    if (mouseConnected) {
+        toast("Mouse is already connected.");
         return;
     }
 
     mouseStarting = true;
+    refreshMouseStatus();
 
     try {
         const permission = await plugin.requestMousePermission();
@@ -1062,22 +1126,32 @@ async function startBluetoothMouse() {
             throw new Error("Bluetooth permission is required.");
         }
 
-        toast("Starting Bluetooth mouse...");
+        updateMouseStatus("Starting Bluetooth mouse...");
 
-        await plugin.startMouse();
+        const result = await plugin.startMouse();
+
+        if (result?.registered !== true && !mouseReady) {
+            throw new Error("Bluetooth mouse registration was not confirmed.");
+        }
 
         mouseReady = true;
+        refreshMouseStatus();
 
         await chooseBluetoothTV();
 
     } catch (error) {
         mouseReady = false;
+        mouseConnected = false;
+
         console.error("Mouse start error:", error);
         toast(error.message || "Could not start Bluetooth mouse.");
     } finally {
         mouseStarting = false;
+        refreshMouseStatus();
     }
 }
+
+el.mouseConnectBtn?.addEventListener("click", startBluetoothMouse);
 
 // ==========================================
 // CHOOSE PAIRED TV
@@ -1119,6 +1193,7 @@ async function chooseBluetoothTV() {
             address: device.address
         });
 
+        updateMouseStatus("Connection request sent. Waiting for TV...");
         toast("Connecting to " + device.name + "...");
     } catch (error) {
         toast(error.message || "Mouse connection failed.");
@@ -1126,8 +1201,34 @@ async function chooseBluetoothTV() {
 }
 
 // ==========================================
-// SEND MOUSE REPORT
+// SERIAL MOUSE REPORT QUEUE
 // ==========================================
+
+function queueMouseReport(report) {
+    mouseMoveQueue = mouseMoveQueue
+        .catch(() => {})
+        .then(async () => {
+            if (protectEnabled || !mouseReady || !mouseConnected) {
+                return;
+            }
+
+            const plugin = getNativePlugin(false);
+            if (!plugin) return;
+
+            await plugin.sendMouseReport({
+                buttons: Math.max(0, Math.min(7, report.buttons ?? 0)),
+                dx: Math.max(-127, Math.min(127, Math.round(report.dx ?? 0))),
+                dy: Math.max(-127, Math.min(127, Math.round(report.dy ?? 0))),
+                wheel: Math.max(-127, Math.min(127, Math.round(report.wheel ?? 0)))
+            });
+        })
+        .catch(error => {
+            console.warn("Mouse report failed:", error);
+            updateMouseStatus("Mouse report failed");
+        });
+
+    return mouseMoveQueue;
+}
 
 async function sendMouseReport({
     buttons = 0,
@@ -1135,21 +1236,7 @@ async function sendMouseReport({
     dy = 0,
     wheel = 0
 } = {}) {
-    if (protectEnabled || !mouseReady || !mouseConnected) return;
-
-    const plugin = getNativePlugin(false);
-    if (!plugin) return;
-
-    try {
-        await plugin.sendMouseReport({
-            buttons,
-            dx,
-            dy,
-            wheel
-        });
-    } catch (error) {
-        console.warn("Mouse report:", error);
-    }
+    return queueMouseReport({ buttons, dx, dy, wheel });
 }
 
 // ==========================================
@@ -1169,13 +1256,11 @@ async function sendMouseMovement(dx, dy) {
         remainingX -= partX;
         remainingY -= partY;
 
-        mouseMoveQueue = mouseMoveQueue.then(() =>
-            sendMouseReport({
-                buttons: mouseButtons,
-                dx: partX,
-                dy: partY
-            })
-        );
+        queueMouseReport({
+            buttons: mouseButtons,
+            dx: partX,
+            dy: partY
+        });
     }
 
     return mouseMoveQueue;
@@ -1193,18 +1278,23 @@ function updateMousePointer() {
 }
 
 function handleTouchpadStart(event) {
-    if (protectEnabled || !mouseConnected) {
-        if (!mouseConnected) {
-            toast("Connect Bluetooth mouse first.");
-        }
+    if (protectEnabled) return;
+
+    if (!mouseConnected || !mouseReady) {
+        toast("Connect Bluetooth mouse first.");
         return;
     }
 
     mousePointerActive = true;
 
     const point = event.touches?.[0] || event;
+
     mouseLastX = point.clientX;
     mouseLastY = point.clientY;
+
+    try {
+        el.mouseTouchpad?.setPointerCapture?.(event.pointerId);
+    } catch (_) {}
 
     event.preventDefault?.();
 }
@@ -1223,6 +1313,8 @@ function handleTouchpadMove(event) {
     if (!el.mouseTouchpad) return;
 
     const rect = el.mouseTouchpad.getBoundingClientRect();
+
+    if (!rect.width || !rect.height) return;
 
     mousePointerX = Math.max(
         0,
@@ -1287,13 +1379,13 @@ async function mouseClick(button) {
 
     mouseButtons = button;
 
-    await sendMouseReport({
+    await queueMouseReport({
         buttons: mouseButtons
     });
 
     mouseButtons = 0;
 
-    await sendMouseReport({
+    await queueMouseReport({
         buttons: 0
     });
 }
@@ -1316,12 +1408,12 @@ async function mouseScroll(amount) {
         return;
     }
 
-    await sendMouseReport({
+    await queueMouseReport({
         buttons: mouseButtons,
         wheel: amount
     });
 
-    await sendMouseReport({
+    await queueMouseReport({
         buttons: mouseButtons,
         wheel: 0
     });
@@ -1366,6 +1458,7 @@ async function disconnectTV() {
 
         mouseReady = false;
         mouseConnected = false;
+        mouseButtons = 0;
 
         resetRemoteUI("DISCONNECTED");
         setPairingStatus("Disconnected from TV.");
@@ -1382,6 +1475,7 @@ async function disconnectTV() {
             el.disconnectBtn.disabled = false;
         }
 
+        refreshMouseStatus();
         updateSelectedTV();
         updateProtectUI();
     }
@@ -1406,6 +1500,7 @@ async function registerProtectListener() {
 
                     mouseReady = false;
                     mouseConnected = false;
+                    mouseButtons = 0;
 
                     resetRemoteUI("PROTECTED");
                     toast("Protect Mode enabled.");
@@ -1474,6 +1569,7 @@ async function initializeNSYNC() {
         updateSelectedTV();
         updateProtectUI();
         updateMousePointer();
+        refreshMouseStatus();
 
         console.log("NSYNC Native Remote Ready.");
 
@@ -1522,7 +1618,7 @@ window.addEventListener("beforeunload", () => {
 });
 
 // ==========================================
-// OPTIONAL GLOBAL APP FUNCTION
+// GLOBAL APP FUNCTIONS
 // ==========================================
 
 window.NSYNC = {
