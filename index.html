@@ -4,9 +4,780 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<meta name="theme-color" content="#080d1b">
-<title>NSYNC - Smart TV Remote</title>
+<meta name="theme-color" content="#070b16">
+<title>NSYNC | Smart TV Remote</title>
 <link rel="stylesheet" href="./style.css">
+
+<style>
+:root {
+    --bg: #070b16;
+    --surface: #10182a;
+    --surface2: #151f34;
+    --surface3: #1c2942;
+    --blue: #4385ff;
+    --cyan: #36d9f5;
+    --text: #f4f7ff;
+    --muted: #8d9bb5;
+    --green: #35e5a1;
+    --red: #ff526b;
+    --border: rgba(255,255,255,.075);
+    --shadow: 0 12px 35px rgba(0,0,0,.25);
+}
+
+* {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+}
+
+html, body {
+    margin: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: var(--bg);
+    color: var(--text);
+    font-family: Inter, system-ui, -apple-system, sans-serif;
+}
+
+body {
+    overscroll-behavior: none;
+}
+
+button, input {
+    font: inherit;
+}
+
+button {
+    color: inherit;
+    cursor: pointer;
+}
+
+.app {
+    width: 100%;
+    height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    background:
+        radial-gradient(ellipse at 15% 0%, rgba(43,105,220,.13), transparent 40%),
+        radial-gradient(ellipse at 100% 55%, rgba(30,180,210,.07), transparent 38%),
+        var(--bg);
+}
+
+/* HEADER */
+.header {
+    flex-shrink: 0;
+    min-height: 72px;
+    padding: 10px 17px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    border-bottom: 1px solid var(--border);
+    background: rgba(9,15,29,.94);
+    backdrop-filter: blur(18px);
+    z-index: 5;
+}
+
+.brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.brand-logo {
+    width: 43px;
+    height: 43px;
+    border-radius: 14px;
+    display: grid;
+    place-items: center;
+    font-size: 23px;
+    font-weight: 900;
+    color: white;
+    background: linear-gradient(145deg, #4385ff, #2250b7);
+    box-shadow: 0 5px 20px rgba(67,133,255,.3);
+}
+
+.brand h1 {
+    font-size: 17px;
+    letter-spacing: 2px;
+    margin: 0;
+    font-weight: 850;
+}
+
+.brand p {
+    margin: 3px 0 0;
+    color: var(--muted);
+    font-size: 8px;
+    letter-spacing: 2px;
+    font-weight: 700;
+}
+
+.header-status {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 10px;
+    color: #c5d0e4;
+    white-space: nowrap;
+}
+
+.status-dot {
+    width: 8px;
+    height: 8px;
+    background: #64748b;
+    border-radius: 50%;
+    box-shadow: 0 0 9px currentColor;
+}
+
+.protect-header {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    padding-left: 9px;
+    margin-left: 3px;
+    border-left: 1px solid var(--border);
+    color: var(--muted);
+    font-size: 9px;
+    font-weight: 700;
+}
+
+/* SWITCH */
+.switch {
+    position: relative;
+    display: inline-block;
+    width: 35px;
+    height: 20px;
+    flex-shrink: 0;
+}
+
+.switch input {
+    width: 0;
+    height: 0;
+    opacity: 0;
+}
+
+.slider {
+    position: absolute;
+    inset: 0;
+    cursor: pointer;
+    background: #34415a;
+    border-radius: 30px;
+    transition: .2s;
+}
+
+.slider:before {
+    content: "";
+    position: absolute;
+    height: 14px;
+    width: 14px;
+    left: 3px;
+    top: 3px;
+    border-radius: 50%;
+    background: white;
+    transition: .2s;
+}
+
+.switch input:checked + .slider {
+    background: var(--blue);
+}
+
+.switch input:checked + .slider:before {
+    transform: translateX(15px);
+}
+
+/* MAIN VIEWS */
+.main-area {
+    flex: 1;
+    min-height: 0;
+    overflow: hidden;
+    position: relative;
+}
+
+.page-view {
+    display: none;
+    height: 100%;
+    width: 100%;
+    padding: 15px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: none;
+}
+
+.page-view::-webkit-scrollbar {
+    display: none;
+}
+
+.page-view.active {
+    display: flex;
+    flex-direction: column;
+    gap: 13px;
+}
+
+/* TEXT */
+.eyebrow {
+    color: var(--cyan);
+    font-size: 9px;
+    font-weight: 800;
+    letter-spacing: 2px;
+}
+
+.page-heading h2 {
+    font-size: 23px;
+    margin: 5px 0;
+    letter-spacing: -.6px;
+}
+
+.page-heading p {
+    margin: 0;
+    font-size: 11px;
+    color: var(--muted);
+    line-height: 1.5;
+}
+
+/* HOME HERO */
+.hero-section {
+    min-height: 185px;
+    padding: 20px;
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border: 1px solid rgba(94,153,255,.2);
+    border-radius: 22px;
+    background:
+        radial-gradient(circle at 90% 40%, rgba(54,217,245,.17), transparent 34%),
+        linear-gradient(130deg, #172a4b, #10182c 70%);
+    box-shadow: var(--shadow);
+}
+
+.hero-section h2 {
+    font-size: clamp(23px, 6vw, 31px);
+    line-height: 1.12;
+    letter-spacing: -1px;
+    margin: 9px 0;
+}
+
+.hero-section h2 span {
+    color: var(--cyan);
+}
+
+.hero-section p {
+    color: #aab9d3;
+    font-size: 11px;
+    margin: 0 0 15px;
+}
+
+.hero-visual {
+    width: 88px;
+    height: 65px;
+    flex-shrink: 0;
+    margin-left: 5px;
+    border: 3px solid rgba(85,190,255,.7);
+    border-radius: 12px;
+    display: grid;
+    place-items: center;
+    font-size: 18px;
+    font-weight: 900;
+    color: var(--cyan);
+    background: rgba(25,65,110,.3);
+    box-shadow: 0 0 30px rgba(54,217,245,.14);
+    position: relative;
+}
+
+.hero-visual:after {
+    content: "";
+    position: absolute;
+    width: 30px;
+    height: 4px;
+    bottom: -10px;
+    background: var(--cyan);
+    border-radius: 5px;
+}
+
+/* PANELS */
+.panel {
+    padding: 15px;
+    border-radius: 18px;
+    border: 1px solid var(--border);
+    background: linear-gradient(145deg, rgba(22,33,55,.96), rgba(13,21,37,.97));
+    box-shadow: var(--shadow);
+}
+
+.section-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 12px;
+}
+
+.section-heading h3 {
+    margin: 0;
+    font-size: 13px;
+    font-weight: 750;
+}
+
+.section-heading > span {
+    color: var(--cyan);
+}
+
+/* BUTTONS */
+.primary-btn {
+    min-height: 42px;
+    padding: 0 17px;
+    border: 0;
+    border-radius: 12px;
+    color: white;
+    font-size: 12px;
+    font-weight: 800;
+    background: linear-gradient(110deg, #3478f6, #2860cf);
+    box-shadow: 0 5px 17px rgba(50,112,235,.22);
+}
+
+.primary-btn:active,
+.secondary-btn:active,
+.remote-button:active,
+.app-tile:active {
+    transform: scale(.96);
+}
+
+.secondary-btn {
+    min-height: 40px;
+    padding: 0 15px;
+    border-radius: 11px;
+    border: 1px solid rgba(111,156,230,.22);
+    background: #1b2942;
+    font-size: 11px;
+    font-weight: 750;
+}
+
+.full-btn {
+    width: 100%;
+    margin-top: 8px;
+}
+
+button:disabled {
+    opacity: .4;
+    cursor: not-allowed;
+}
+
+.small-btn {
+    padding: 10px 13px;
+    border: 1px solid rgba(76,145,255,.35);
+    border-radius: 10px;
+    background: rgba(54,112,215,.16);
+    color: #9fc1ff;
+    font-size: 10px;
+    font-weight: 800;
+}
+
+/* HOME DEVICE */
+.home-device {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.home-device h3 {
+    font-size: 13px;
+    margin: 5px 0;
+}
+
+.home-device p {
+    font-size: 10px;
+    color: var(--muted);
+    margin: 0;
+}
+
+/* INPUTS */
+input[type="text"] {
+    width: 100%;
+    min-height: 42px;
+    margin-top: 8px;
+    padding: 0 13px;
+    color: white;
+    background: #0a1324;
+    border: 1px solid #293a59;
+    border-radius: 11px;
+    outline: none;
+    font-size: 12px;
+}
+
+input[type="text"]:focus {
+    border-color: var(--blue);
+    box-shadow: 0 0 0 3px rgba(67,133,255,.12);
+}
+
+label {
+    font-size: 11px;
+    color: #c6d2e6;
+}
+
+.info-text {
+    margin: 10px 0;
+    font-size: 10px;
+    line-height: 1.5;
+    color: var(--muted);
+}
+
+.device-list {
+    max-height: 130px;
+    overflow-y: auto;
+    scrollbar-width: none;
+}
+
+.empty-state {
+    text-align: center;
+    padding: 13px;
+    color: var(--muted);
+    font-size: 11px;
+}
+
+.empty-state span {
+    font-size: 23px;
+}
+
+.manual-connect {
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px solid var(--border);
+}
+
+.manual-connect h3 {
+    margin: 0;
+    font-size: 12px;
+}
+
+.selected-device {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px;
+    background: rgba(255,255,255,.035);
+    border-radius: 12px;
+}
+
+.selected-device h3 {
+    font-size: 12px;
+    margin: 0 0 4px;
+}
+
+.selected-device p {
+    color: var(--muted);
+    font-size: 10px;
+    margin: 0;
+}
+
+.tv-icon {
+    font-size: 24px;
+}
+
+/* REMOTE PANEL */
+.remote-panel {
+    padding: 13px;
+}
+
+.remote-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-around;
+    gap: 12px;
+    margin-bottom: 13px;
+}
+
+.remote-button {
+    width: 49px;
+    height: 45px;
+    border-radius: 14px;
+    border: 1px solid rgba(129,158,205,.13);
+    background: linear-gradient(145deg, #23334f, #131f34);
+    box-shadow: 0 5px 12px rgba(0,0,0,.2), inset 0 1px rgba(255,255,255,.04);
+    color: #e9f1ff;
+    font-size: 17px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    gap: 2px;
+    transition: transform .1s, background .15s;
+}
+
+.remote-button small {
+    font-size: 8px;
+    letter-spacing: .7px;
+    color: #9eb1ce;
+    font-weight: 800;
+}
+
+.power-button {
+    border-color: rgba(255,82,107,.28);
+    background: linear-gradient(145deg, #3b2034, #211b30);
+}
+
+/* POWER CIRCLE */
+.power-circle-icon {
+    position: relative;
+    display: block;
+    width: 25px;
+    height: 25px;
+    border: 2.5px solid var(--red);
+    border-top-color: transparent;
+    border-radius: 50%;
+    filter: drop-shadow(0 0 5px rgba(255,82,107,.4));
+}
+
+.power-line {
+    position: absolute;
+    width: 2.5px;
+    height: 15px;
+    left: 50%;
+    top: -5px;
+    transform: translateX(-50%);
+    border-radius: 5px;
+    background: var(--red);
+}
+
+/* DPAD */
+.dpad {
+    width: 180px;
+    height: 180px;
+    margin: 0 auto 14px;
+    position: relative;
+    border-radius: 50%;
+    background: radial-gradient(circle, #1c2c47, #111c30);
+    border: 1px solid rgba(123,165,229,.13);
+    box-shadow: inset 0 0 20px rgba(0,0,0,.3);
+}
+
+.dpad .remote-button {
+    position: absolute;
+    width: 47px;
+    height: 43px;
+    border-radius: 12px;
+}
+
+.dpad-up {
+    top: 7px;
+    left: 50%;
+    transform: translateX(-50%);
+}
+
+.dpad-down {
+    bottom: 7px;
+    left: 50%;
+    transform: translateX(-50%);
+}
+
+.dpad-left {
+    left: 7px;
+    top: 50%;
+    transform: translateY(-50%);
+}
+
+.dpad-right {
+    right: 7px;
+    top: 50%;
+    transform: translateY(-50%);
+}
+
+.dpad-ok {
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%,-50%);
+    background: linear-gradient(145deg, #4385ff, #2459bb) !important;
+    border-color: rgba(130,180,255,.4);
+    font-size: 12px;
+    font-weight: 900;
+    box-shadow: 0 0 20px rgba(67,133,255,.2);
+}
+
+.remote-control-row,
+.media-controls {
+    display: flex;
+    align-items: center;
+    justify-content: space-around;
+    gap: 10px;
+    margin-top: 12px;
+}
+
+.media-controls .remote-button {
+    width: 58px;
+}
+
+/* QUICK APPS */
+.remote-apps {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0,1fr));
+    gap: 8px;
+}
+
+.app-tile {
+    min-width: 0;
+    min-height: 67px;
+    border-radius: 13px;
+    border: 1px solid var(--border);
+    background: linear-gradient(145deg, #1b2942, #121d31);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    gap: 5px;
+    font-size: 9px;
+    font-weight: 750;
+}
+
+.app-icon {
+    width: 28px;
+    height: 28px;
+    display: grid;
+    place-items: center;
+    border-radius: 9px;
+    font-size: 15px;
+    font-weight: 900;
+}
+
+.youtube-icon {
+    background: #e52235;
+    color: white;
+}
+
+.netflix-icon {
+    color: #ff3348;
+    background: #291621;
+    font-size: 20px;
+}
+
+.hotstar-icon {
+    color: #70a8ff;
+    background: #172d52;
+}
+
+.vlc-icon {
+    color: #202020;
+    background: #ffb83e;
+}
+
+/* TOAST */
+.toast {
+    position: fixed;
+    z-index: 20;
+    bottom: 85px;
+    left: 50%;
+    transform: translateX(-50%);
+    padding: 11px 17px;
+    max-width: 90%;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: #1d2b43;
+    color: white;
+    font-size: 11px;
+    box-shadow: var(--shadow);
+}
+
+/* BOTTOM NAV */
+.bottom-nav {
+    flex-shrink: 0;
+    min-height: 65px;
+    display: grid;
+    grid-template-columns: repeat(3,1fr);
+    padding: 6px 10px calc(6px + env(safe-area-inset-bottom));
+    background: rgba(10,16,30,.97);
+    border-top: 1px solid var(--border);
+    backdrop-filter: blur(20px);
+    z-index: 6;
+}
+
+.nav-item {
+    border: 0;
+    background: transparent;
+    color: #75849f;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    border-radius: 12px;
+}
+
+.nav-item span {
+    font-size: 20px;
+    line-height: 1;
+}
+
+.nav-item small {
+    font-size: 9px;
+    font-weight: 750;
+}
+
+.nav-item.active {
+    color: var(--cyan);
+    background: rgba(54,217,245,.07);
+}
+
+.nav-item.active span {
+    filter: drop-shadow(0 0 7px rgba(54,217,245,.5));
+}
+
+/* RESPONSIVE */
+@media (max-width: 360px) {
+    .header {
+        padding: 8px 10px;
+    }
+
+    .header-status {
+        font-size: 9px;
+        gap: 4px;
+    }
+
+    .brand-logo {
+        width: 37px;
+        height: 37px;
+    }
+
+    .brand h1 {
+        font-size: 15px;
+    }
+
+    .page-view {
+        padding: 11px;
+    }
+
+    .hero-section {
+        min-height: 165px;
+        padding: 15px;
+    }
+
+    .hero-visual {
+        width: 65px;
+        height: 52px;
+    }
+
+    .dpad {
+        width: 165px;
+        height: 165px;
+    }
+
+    .remote-button {
+        width: 44px;
+        height: 42px;
+    }
+
+    .remote-apps {
+        gap: 5px;
+    }
+
+    .app-tile {
+        font-size: 8px;
+    }
+}
+
+[hidden] {
+    display: none !important;
+}
+</style>
 </head>
 
 <body>
@@ -15,6 +786,7 @@
 
     <!-- HEADER -->
     <header class="header">
+
         <div class="brand">
             <div class="brand-logo">N</div>
             <div>
@@ -26,7 +798,16 @@
         <div class="header-status">
             <span id="connectionDot" class="status-dot"></span>
             <span id="connectionStatus">Not Connected</span>
+
+            <div class="protect-header">
+                <span>PROTECT</span>
+                <label class="switch">
+                    <input id="protectToggle" type="checkbox">
+                    <span class="slider"></span>
+                </label>
+            </div>
         </div>
+
     </header>
 
     <!-- MAIN VIEWS -->
@@ -40,42 +821,13 @@
                     <span class="eyebrow">SMART CONTROL CENTER</span>
                     <h2>One Remote.<br><span>Every Experience.</span></h2>
                     <p>Your entertainment. Your control.</p>
+
                     <button class="primary-btn" id="homeFindBtn" type="button">
-                        Find Your TV
+                        + Find Your TV
                     </button>
                 </div>
+
                 <div class="hero-visual">TV</div>
-            </div>
-
-            <div class="panel">
-                <div class="section-heading">
-                    <div>
-                        <span class="eyebrow">ENTERTAINMENT</span>
-                        <h2>Quick Apps</h2>
-                    </div>
-                </div>
-
-                <div class="app-grid">
-                    <button class="app-tile" data-app="youtube" type="button">
-                        <span class="app-icon youtube-icon">▶</span>
-                        <span>YouTube</span>
-                    </button>
-
-                    <button class="app-tile" data-app="netflix" type="button">
-                        <span class="app-icon netflix-icon">N</span>
-                        <span>Netflix</span>
-                    </button>
-
-                    <button class="app-tile" data-app="hotstar" type="button">
-                        <span class="app-icon hotstar-icon">★</span>
-                        <span>Hotstar</span>
-                    </button>
-
-                    <button class="app-tile" data-app="vlc" type="button">
-                        <span class="app-icon vlc-icon">▶</span>
-                        <span>VLC</span>
-                    </button>
-                </div>
             </div>
 
             <div class="home-device panel">
@@ -84,9 +836,20 @@
                     <h3>TV Connection</h3>
                     <p id="homeDeviceStatus">No TV connected</p>
                 </div>
-                <button class="small-btn" type="button" data-open-view="devices">
-                    Manage
+
+                <button class="small-btn"
+                    type="button"
+                    data-open-view="devices">
+                    MANAGE
                 </button>
+            </div>
+
+            <div class="panel">
+                <span class="eyebrow">NSYNC EXPERIENCE</span>
+                <h3 style="font-size:14px;margin:7px 0;">Your TV. One Control Center.</h3>
+                <p style="font-size:10px;color:var(--muted);line-height:1.6;margin:0;">
+                    Connect your compatible Android TV or Google TV and control it from your phone.
+                </p>
             </div>
 
         </section>
@@ -132,6 +895,7 @@
                     <input id="tvIp" type="text"
                         inputmode="decimal"
                         placeholder="Enter TV IP address">
+
                     <button id="manualConnectBtn" class="secondary-btn full-btn"
                         type="button">
                         Select TV
@@ -141,6 +905,7 @@
             </section>
 
             <section class="panel" id="selectedPanel" hidden>
+
                 <div class="section-heading">
                     <h3>Selected TV</h3>
                     <span>✓</span>
@@ -163,6 +928,7 @@
                     type="button" hidden>
                     Disconnect
                 </button>
+
             </section>
 
             <section class="panel" id="pairingPanel">
@@ -183,6 +949,7 @@
 
                 <div id="pinSection" hidden>
                     <label for="pairingPin">Enter TV pairing PIN</label>
+
                     <input id="pairingPin" type="text"
                         maxlength="6"
                         autocomplete="one-time-code"
@@ -215,8 +982,17 @@
             <section class="panel remote-panel" id="remotePanel">
 
                 <div class="remote-top">
+
                     <button class="remote-button power-button"
-                        data-key="POWER" type="button">⏻</button>
+                        data-key="POWER"
+                        type="button"
+                        aria-label="Power">
+
+                        <span class="power-circle-icon">
+                            <span class="power-line"></span>
+                        </span>
+
+                    </button>
 
                     <button class="remote-button"
                         data-key="HOME" type="button">
@@ -229,9 +1005,11 @@
                         ↶
                         <small>BACK</small>
                     </button>
+
                 </div>
 
                 <div class="dpad">
+
                     <button class="remote-button dpad-up"
                         data-key="UP" type="button">▲</button>
 
@@ -246,9 +1024,11 @@
 
                     <button class="remote-button dpad-down"
                         data-key="DOWN" type="button">▼</button>
+
                 </div>
 
                 <div class="remote-control-row">
+
                     <button class="remote-button"
                         data-key="VOLUME_DOWN" type="button">
                         −<small>VOL</small>
@@ -263,9 +1043,11 @@
                         data-key="VOLUME_UP" type="button">
                         +<small>VOL</small>
                     </button>
+
                 </div>
 
                 <div class="media-controls">
+
                     <button class="remote-button"
                         data-key="REWIND" type="button">◀◀</button>
 
@@ -274,48 +1056,57 @@
 
                     <button class="remote-button"
                         data-key="FAST_FORWARD" type="button">▶▶</button>
+
                 </div>
 
             </section>
 
-        </section>
+            <!-- QUICK APPS -->
+            <section class="panel">
 
-        <!-- PROTECT -->
-        <section class="page-view" id="protectView">
-
-            <div class="page-heading">
-                <span class="eyebrow">SECURITY CENTER</span>
-                <h2>Protect Mode</h2>
-                <p>Control whether NSYNC can send remote commands.</p>
-            </div>
-
-            <section class="panel protect-panel">
-
-                <div class="protect-icon">🛡️</div>
-
-                <h3>TV Protect Mode</h3>
-                <p id="protectDescription">
-                    Remote commands are allowed.
-                </p>
-
-                <div class="protect-row">
-                    <strong id="protectStatus">Protect Mode OFF</strong>
-
-                    <label class="switch">
-                        <input id="protectToggle" type="checkbox">
-                        <span class="slider"></span>
-                    </label>
+                <div class="section-heading">
+                    <div>
+                        <span class="eyebrow">ENTERTAINMENT</span>
+                        <h3 style="margin-top:4px;">Quick Apps</h3>
+                    </div>
+                    <span>✦</span>
                 </div>
 
-                <p class="warning-text">
-                    Protect Mode blocks NSYNC commands only.
-                </p>
+                <div class="app-grid remote-apps">
+
+                    <button class="app-tile" data-app="youtube" type="button">
+                        <span class="app-icon youtube-icon">▶</span>
+                        <span>YouTube</span>
+                    </button>
+
+                    <button class="app-tile" data-app="netflix" type="button">
+                        <span class="app-icon netflix-icon">N</span>
+                        <span>Netflix</span>
+                    </button>
+
+                    <button class="app-tile" data-app="hotstar" type="button">
+                        <span class="app-icon hotstar-icon">★</span>
+                        <span>Hotstar</span>
+                    </button>
+
+                    <button class="app-tile" data-app="vlc" type="button">
+                        <span class="app-icon vlc-icon">▶</span>
+                        <span>VLC</span>
+                    </button>
+
+                </div>
 
             </section>
 
         </section>
 
     </main>
+
+    <!-- HIDDEN COMPATIBILITY ELEMENTS FOR EXISTING SCRIPT -->
+    <section hidden>
+        <span id="protectStatus">Protect Mode OFF</span>
+        <p id="protectDescription">Remote commands are allowed.</p>
+    </section>
 
     <!-- BOTTOM NAVIGATION -->
     <nav class="bottom-nav">
@@ -338,12 +1129,6 @@
             <small>Remote</small>
         </button>
 
-        <button class="nav-item"
-            data-view="protectView" type="button">
-            <span>♢</span>
-            <small>Protect</small>
-        </button>
-
     </nav>
 
 </div>
@@ -354,10 +1139,12 @@
 
 <script>
 (function () {
+
     const views = document.querySelectorAll(".page-view");
     const navItems = document.querySelectorAll(".nav-item");
 
     function showView(viewId) {
+
         views.forEach(view => {
             view.classList.toggle("active", view.id === viewId);
         });
@@ -368,6 +1155,7 @@
                 item.dataset.view === viewId
             );
         });
+
     }
 
     navItems.forEach(item => {
@@ -386,6 +1174,7 @@
         ?.addEventListener("click", () => {
             showView("devicesView");
         });
+
 })();
 </script>
 
