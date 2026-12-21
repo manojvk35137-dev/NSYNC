@@ -2,7 +2,7 @@
 /* ==========================================
    NSYNC SMART TV REMOTE
    PREMIUM COMPLETE CSS
-   FIXED SCREEN UI
+   FIXED SCREEN + ADD APPS + MOUSE MODE
 ========================================== */
 
 :root {
@@ -460,21 +460,10 @@ button:active {
     font-weight: 950;
 }
 
-.youtube-icon {
-    color: #ff5757;
-}
-
-.netflix-icon {
-    color: #ff3434;
-}
-
-.hotstar-icon {
-    color: #6e9cff;
-}
-
-.vlc-icon {
-    color: #ffad43;
-}
+.youtube-icon { color: #ff5757; }
+.netflix-icon { color: #ff3434; }
+.hotstar-icon { color: #6e9cff; }
+.vlc-icon { color: #ffad43; }
 
 /* DEVICE PAGE */
 
@@ -565,10 +554,7 @@ button:active {
     min-width: 0;
 }
 
-.device-details strong {
-    font-size: 11px;
-}
-
+.device-details strong { font-size: 11px; }
 .device-details small {
     color: var(--muted);
     font-size: 9px;
@@ -615,7 +601,8 @@ input:focus {
     margin-top: 6px;
 }
 
-#selectedPanel {
+#selectedPanel,
+#pairingPanel {
     flex-shrink: 0;
 }
 
@@ -640,10 +627,7 @@ input:focus {
     font-size: 19px;
 }
 
-.selected-device h3 {
-    font-size: 12px;
-}
-
+.selected-device h3 { font-size: 12px; }
 .selected-device p {
     color: var(--muted);
     font-size: 9px;
@@ -651,13 +635,12 @@ input:focus {
 }
 
 #connectBtn,
-#disconnectBtn {
+#disconnectBtn,
+#startPairingBtn,
+#finishPairingBtn,
+#cancelPairingBtn {
     width: 100%;
     margin-top: 6px;
-}
-
-#pairingPanel {
-    flex-shrink: 0;
 }
 
 #pairingStatus {
@@ -667,14 +650,7 @@ input:focus {
     margin: 6px 0;
 }
 
-#startPairingBtn {
-    width: 100%;
-}
-
-#pinSection {
-    margin-top: 10px;
-}
-
+#pinSection { margin-top: 10px; }
 #pinSection label {
     color: var(--muted);
     font-size: 10px;
@@ -685,12 +661,6 @@ input:focus {
     font-size: 18px;
     letter-spacing: 6px;
     font-weight: 900;
-    margin-top: 7px;
-}
-
-#finishPairingBtn,
-#cancelPairingBtn {
-    width: 100%;
     margin-top: 7px;
 }
 
@@ -805,25 +775,10 @@ input:focus {
     border-radius: 16px;
 }
 
-.dpad-up {
-    top: 3%;
-    left: 36%;
-}
-
-.dpad-down {
-    bottom: 3%;
-    left: 36%;
-}
-
-.dpad-left {
-    left: 3%;
-    top: 36%;
-}
-
-.dpad-right {
-    right: 3%;
-    top: 36%;
-}
+.dpad-up { top: 3%; left: 36%; }
+.dpad-down { bottom: 3%; left: 36%; }
+.dpad-left { left: 3%; top: 36%; }
+.dpad-right { right: 3%; top: 36%; }
 
 .dpad-ok {
     top: 36%;
@@ -858,8 +813,6 @@ input:focus {
     width: 49px;
     height: 42px;
 }
-
-/* REMOTE APPS */
 
 .remote-apps {
     grid-template-columns: repeat(4,minmax(0,1fr));
@@ -911,9 +864,7 @@ input:focus {
     background: #1a2435;
 }
 
-.protect-row strong {
-    font-size: 12px;
-}
+.protect-row strong { font-size: 12px; }
 
 .warning-text {
     color: #c4a66e;
@@ -1006,7 +957,448 @@ input:focus {
     font-weight: 800;
 }
 
-/* RESPONSIVE */
+/* ==========================================
+   ADD APPS BUTTON
+========================================== */
+
+.add-apps-btn {
+    width: 100%;
+    min-height: 43px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    margin-top: 8px;
+    border-radius: 13px;
+    border: 1px dashed #4385ff80;
+    background: linear-gradient(120deg,#142b4c,#101d33);
+    color: var(--cyan);
+    font-size: 11px;
+    font-weight: 900;
+    letter-spacing: .7px;
+}
+
+.add-apps-btn span {
+    font-size: 19px;
+}
+
+/* CUSTOM APP GRID */
+
+.custom-app-grid {
+    display: grid;
+    grid-template-columns: repeat(4,minmax(0,1fr));
+    gap: 8px;
+    margin-top: 9px;
+}
+
+.custom-app-tile {
+    position: relative;
+    min-width: 0;
+    min-height: 67px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    border-radius: 13px;
+    border: 1px solid var(--border);
+    background: linear-gradient(145deg,#1b2c48,#121d31);
+    color: var(--text);
+    font-size: 9px;
+    font-weight: 800;
+    overflow: visible;
+}
+
+.custom-app-tile .app-icon {
+    font-size: 19px;
+}
+
+.remove-app-btn {
+    position: absolute;
+    top: -7px;
+    right: -6px;
+    width: 21px;
+    height: 21px;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    background: #c93450;
+    border: 2px solid #0c1425;
+    color: white;
+    font-size: 13px;
+    font-weight: 900;
+    z-index: 2;
+}
+
+/* ==========================================
+   ADD APPS MODAL
+========================================== */
+
+.modal-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 10000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 18px;
+    background: rgba(0,0,0,.76);
+    backdrop-filter: blur(9px);
+    -webkit-backdrop-filter: blur(9px);
+}
+
+.add-apps-modal {
+    width: 100%;
+    max-width: 390px;
+    max-height: min(85dvh,620px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 19px;
+    border: 1px solid #4385ff55;
+    border-radius: 22px;
+    background:
+        radial-gradient(circle at 90% 0%,#214a7840,transparent 35%),
+        linear-gradient(145deg,#14223a,#0a1221);
+    box-shadow: 0 25px 80px #000a;
+    scrollbar-width: thin;
+    scrollbar-color: #38577f transparent;
+}
+
+.modal-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 17px;
+}
+
+.modal-heading h2 {
+    font-size: 17px;
+    font-weight: 950;
+}
+
+.modal-heading p {
+    color: var(--muted);
+    font-size: 10px;
+    margin-top: 5px;
+}
+
+.modal-close {
+    width: 34px;
+    height: 34px;
+    flex-shrink: 0;
+    border-radius: 10px;
+    background: #263650;
+    color: white;
+    font-size: 18px;
+}
+
+.add-apps-modal label {
+    display: block;
+    color: #c2cde0;
+    font-size: 10px;
+    font-weight: 800;
+    margin: 12px 0 6px;
+}
+
+.add-apps-modal input {
+    width: 100%;
+    height: 43px;
+    padding: 0 12px;
+    border-radius: 11px;
+    outline: none;
+    color: white;
+    background: #080f20;
+    border: 1px solid var(--border);
+    font-size: 11px;
+}
+
+.add-apps-modal input:focus {
+    border-color: var(--cyan);
+    box-shadow: 0 0 0 3px #36d9f520;
+}
+
+.modal-actions {
+    display: flex;
+    gap: 8px;
+    margin-top: 17px;
+}
+
+.modal-actions button {
+    flex: 1;
+    min-height: 42px;
+    border-radius: 11px;
+    font-size: 10px;
+    font-weight: 900;
+}
+
+.modal-save {
+    background: linear-gradient(110deg,#397aff,#2861dc);
+}
+
+.modal-cancel {
+    background: #263650;
+    border: 1px solid var(--border);
+}
+
+.modal-info {
+    margin-top: 12px;
+    color: var(--muted);
+    font-size: 9px;
+    line-height: 1.6;
+}
+
+/* TV APP SUGGESTIONS */
+
+.tv-app-suggestions {
+    display: grid;
+    grid-template-columns: repeat(2,minmax(0,1fr));
+    gap: 7px;
+    margin-top: 12px;
+}
+
+.tv-app-suggestion {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    padding: 10px;
+    border-radius: 11px;
+    background: #1a2941;
+    border: 1px solid var(--border);
+    color: white;
+    font-size: 10px;
+    font-weight: 800;
+}
+
+.tv-app-suggestion:active {
+    border-color: var(--cyan);
+}
+
+/* ==========================================
+   PREMIUM MOUSE MODE
+========================================== */
+
+.mouse-open-btn {
+    width: 100%;
+    min-height: 46px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    margin-top: 7px;
+    border-radius: 13px;
+    background: linear-gradient(115deg,#183d70,#164f69);
+    border: 1px solid #36d9f555;
+    color: #e9fbff;
+    font-size: 11px;
+    font-weight: 950;
+    letter-spacing: .7px;
+    box-shadow: 0 6px 22px #168acb25;
+}
+
+.mouse-open-btn .mouse-symbol {
+    font-size: 21px;
+    color: var(--cyan);
+    filter: drop-shadow(0 0 7px #36d9f588);
+}
+
+.mouse-panel {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 13px;
+    border-radius: 19px;
+    border: 1px solid #36d9f544;
+    background:
+        radial-gradient(circle at 50% 0%,#1b507050,transparent 40%),
+        linear-gradient(145deg,#12243d,#0b1424);
+    box-shadow: 0 12px 35px #0004;
+}
+
+.mouse-panel-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.mouse-panel-heading h3 {
+    font-size: 15px;
+    font-weight: 950;
+}
+
+.mouse-panel-heading p {
+    color: var(--muted);
+    font-size: 9px;
+    margin-top: 4px;
+}
+
+.mouse-panel-heading .mouse-premium-icon {
+    width: 39px;
+    height: 39px;
+    display: grid;
+    place-items: center;
+    border-radius: 12px;
+    background: #36d9f51b;
+    border: 1px solid #36d9f555;
+    color: var(--cyan);
+    font-size: 21px;
+}
+
+/* TOUCHPAD */
+
+.mouse-touchpad {
+    position: relative;
+    flex: 1;
+    min-height: 140px;
+    max-height: 290px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    border-radius: 19px;
+    border: 1px solid #4385ff55;
+    background:
+        radial-gradient(circle at center,#1c3d5e,#101c30 75%);
+    box-shadow:
+        inset 0 0 35px #0006,
+        0 8px 25px #0003;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+}
+
+.mouse-touchpad::before {
+    content: "";
+    position: absolute;
+    inset: 13px;
+    border: 1px dashed #6a91bd35;
+    border-radius: 13px;
+    pointer-events: none;
+}
+
+.mouse-touchpad::after {
+    content: "TOUCH & MOVE";
+    position: absolute;
+    bottom: 15px;
+    color: #9ab4d1;
+    font-size: 8px;
+    letter-spacing: 2px;
+    font-weight: 850;
+    opacity: .65;
+    pointer-events: none;
+}
+
+.mouse-pointer {
+    position: absolute;
+    width: 31px;
+    height: 31px;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    background: #36d9f51b;
+    border: 1px solid #36d9f5aa;
+    color: var(--cyan);
+    font-size: 18px;
+    box-shadow: 0 0 18px #36d9f555;
+    pointer-events: none;
+    transform: translate(-50%,-50%);
+    z-index: 2;
+}
+
+.mouse-touchpad.active {
+    border-color: var(--cyan);
+    box-shadow: inset 0 0 35px #0006,0 0 18px #36d9f522;
+}
+
+/* MOUSE CLICK BUTTONS */
+
+.mouse-click-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 9px;
+}
+
+.mouse-control-btn {
+    min-height: 48px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    border-radius: 13px;
+    border: 1px solid var(--border);
+    background: #1b2b43;
+    color: white;
+    font-size: 10px;
+    font-weight: 900;
+}
+
+.mouse-control-btn span {
+    font-size: 17px;
+}
+
+.mouse-control-btn.left {
+    border-color: #4385ff55;
+    background: linear-gradient(120deg,#1a3762,#172b47);
+}
+
+.mouse-control-btn.right {
+    border-color: #36d9f544;
+    background: linear-gradient(120deg,#153c4a,#172b47);
+}
+
+.mouse-control-btn:active {
+    background: #286ce9;
+}
+
+/* SCROLL BUTTONS */
+
+.mouse-scroll-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 9px;
+}
+
+.mouse-scroll-row button {
+    min-height: 39px;
+    border-radius: 11px;
+    background: #17243a;
+    border: 1px solid var(--border);
+    color: #c6d7ef;
+    font-size: 10px;
+    font-weight: 850;
+}
+
+.mouse-back-btn {
+    width: 100%;
+    min-height: 42px;
+    border-radius: 12px;
+    background: linear-gradient(110deg,#286ce9,#174c9d);
+    color: white;
+    font-size: 10px;
+    font-weight: 900;
+}
+
+/* MOUSE PANEL VISIBILITY */
+
+#mousePanel {
+    display: none;
+}
+
+#mousePanel.active {
+    display: flex;
+}
+
+#remoteControlsWrap.mouse-hidden {
+    display: none !important;
+}
+
+/* ==========================================
+   RESPONSIVE
+========================================== */
 
 @media (max-width: 380px) {
     .app {
@@ -1054,6 +1446,19 @@ input:focus {
 
     .brand h1 {
         font-size: 16px;
+    }
+
+    .mouse-panel {
+        padding: 10px;
+        gap: 9px;
+    }
+
+    .mouse-touchpad {
+        min-height: 115px;
+    }
+
+    .custom-app-grid {
+        gap: 6px;
     }
 }
 
@@ -1116,6 +1521,27 @@ input:focus {
         min-height: 52px;
         margin-top: 5px;
     }
+
+    .mouse-panel {
+        gap: 7px;
+        padding: 9px;
+    }
+
+    .mouse-touchpad {
+        min-height: 100px;
+    }
+
+    .mouse-control-btn {
+        min-height: 40px;
+    }
+
+    .mouse-scroll-row button {
+        min-height: 34px;
+    }
+
+    .mouse-back-btn {
+        min-height: 36px;
+    }
 }
 
 @media (max-height: 520px) {
@@ -1134,5 +1560,13 @@ input:focus {
 
     .media-controls .remote-button {
         height: 34px;
+    }
+
+    .mouse-panel-heading h3 {
+        font-size: 12px;
+    }
+
+    .mouse-touchpad {
+        min-height: 75px;
     }
 }
