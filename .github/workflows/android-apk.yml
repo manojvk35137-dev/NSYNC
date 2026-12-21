@@ -15,7 +15,6 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-
       # 1. CHECKOUT
       - name: Checkout
         uses: actions/checkout@v4
@@ -64,11 +63,6 @@ jobs:
 
             mkdir -p /tmp/nsync-backup
 
-            if [ -f android/app/build.gradle ]; then
-              cp android/app/build.gradle \
-                /tmp/nsync-backup/app-build.gradle
-            fi
-
             if [ -f android/app/src/main/AndroidManifest.xml ]; then
               cp android/app/src/main/AndroidManifest.xml \
                 /tmp/nsync-backup/AndroidManifest.xml
@@ -83,11 +77,8 @@ jobs:
 
             npx cap add android
 
-            if [ -f /tmp/nsync-backup/app-build.gradle ]; then
-              cp /tmp/nsync-backup/app-build.gradle \
-                android/app/build.gradle
-            fi
-
+            # Restore manifest only.
+            # Do not restore the old app/build.gradle.
             if [ -f /tmp/nsync-backup/AndroidManifest.xml ]; then
               cp /tmp/nsync-backup/AndroidManifest.xml \
                 android/app/src/main/AndroidManifest.xml
@@ -102,36 +93,37 @@ jobs:
 
           echo "Android project ready."
 
-      # 8. RESTORE ALL TRACKED NATIVE SOURCE FILES
+      # 8. RESTORE NSYNC KOTLIN FILES
       - name: Restore NSYNC native source files
         run: |
           set -e
-
-          echo "Restoring Kotlin files from GitHub..."
 
           git checkout HEAD -- android/app/src/main/java
 
           NATIVE_DIR="android/app/src/main/java/com/nsync/app"
 
-          echo "Checking native files..."
-          find android/app/src/main/java -type f
-
           test -s "$NATIVE_DIR/MainActivity.kt"
           test -s "$NATIVE_DIR/NsyncRemotePlugin.kt"
 
-          echo "Checking MainActivity registration..."
           grep -q 'registerPlugin(NsyncRemotePlugin::class.java)' \
             "$NATIVE_DIR/MainActivity.kt"
 
-          echo "Checking plugin annotation..."
           grep -q '@CapacitorPlugin(name = "NsyncRemote")' \
             "$NATIVE_DIR/NsyncRemotePlugin.kt"
 
-          echo "Checking ping method..."
           grep -q 'fun ping(call: PluginCall)' \
             "$NATIVE_DIR/NsyncRemotePlugin.kt"
 
-          echo "NSYNC native files restored and verified."
+          # Remove only the generated Java MainActivity
+          # from the CI workspace when Kotlin MainActivity exists.
+          # The GitHub repository file is not deleted.
+          if [ -f "$NATIVE_DIR/MainActivity.kt" ] && \
+             [ -f "$NATIVE_DIR/MainActivity.java" ]; then
+            rm "$NATIVE_DIR/MainActivity.java"
+          fi
+
+          echo "NSYNC native files verified."
+          find android/app/src/main/java -type f
 
       # 9. SYNC CAPACITOR
       - name: Sync Capacitor
@@ -139,7 +131,99 @@ jobs:
           set -e
           npx cap sync android
 
-      # 10. GENERATE GRADLE WRAPPER
+      # 10. CONFIGURE KOTLIN GRADLE PLUGIN
+      - name: Configure Kotlin Gradle plugin
+        run: |
+          set -e
+
+          ROOT_GRADLE="android/build.gradle"
+          APP_GRADLE="android/app/build.gradle"
+
+          test -s "$ROOT_GRADLE"
+          test -s "$APP_GRADLE"
+
+          # Add Kotlin Gradle plugin to root buildscript.
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+
+          p = Path("android/build.gradle")
+          s = p.read_text()
+
+          marker = "org.jetbrains.kotlin:kotlin-gradle-plugin"
+
+          if marker not in s:
+              pattern = r"(dependencies\s*\{)"
+              replacement = (
+                  r"\1\n"
+                  "        classpath 'org.jetbrains.kotlin:kotlin-gradle-plugin:2.0.21'"
+              )
+              s, count = re.subn(pattern, replacement, s, count=1)
+
+              if count != 1:
+                  raise SystemExit(
+                      "Could not find root buildscript dependencies block."
+                  )
+
+          p.write_text(s)
+          PY
+
+          # Remove invalid Capacitor plugin and apply Kotlin plugin.
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+
+          p = Path("android/app/build.gradle")
+          s = p.read_text()
+
+          s = re.sub(
+              r"(?m)^\s*id\s+['\"]com\.capacitorjs\.android['\"]\s*\n",
+              "",
+              s
+          )
+
+          if "org.jetbrains.kotlin.android" not in s and \
+             "kotlin-android" not in s:
+              if "plugins {" in s:
+                  match = re.search(r"(?ms)^plugins\s*\{.*?^\}", s)
+                  if not match:
+                      raise SystemExit("Could not parse app plugins block.")
+
+                  s = (
+                      s[:match.end()]
+                      + "\n\napply plugin: 'org.jetbrains.kotlin.android'"
+                      + s[match.end():]
+                  )
+              else:
+                  s = (
+                      "apply plugin: 'org.jetbrains.kotlin.android'\n"
+                      + s
+                  )
+
+          if "org.bouncycastle:bcprov-jdk18on:1.80" not in s:
+              s += """
+
+          dependencies {
+              implementation 'org.bouncycastle:bcprov-jdk18on:1.80'
+              implementation 'org.bouncycastle:bcpkix-jdk18on:1.80'
+          }
+          """
+
+          p.write_text(s)
+          PY
+
+          # Verify the invalid plugin is gone.
+          if grep -q 'com.capacitorjs.android' "$APP_GRADLE"; then
+            echo "Invalid Capacitor plugin still exists."
+            exit 1
+          fi
+
+          grep -q 'com.nsync.app' "$APP_GRADLE"
+
+          echo "Kotlin Gradle configuration verified."
+          cat "$APP_GRADLE"
+
+      # 11. GENERATE GRADLE WRAPPER
       - name: Generate Gradle Wrapper
         run: |
           set -e
@@ -158,7 +242,7 @@ jobs:
 
           echo "Gradle wrapper ready."
 
-      # 11. FIX MANIFEST
+      # 12. FIX MANIFEST
       - name: Fix Android Manifest
         run: |
           set -e
@@ -172,7 +256,7 @@ jobs:
 
           echo "Manifest prepared."
 
-      # 12. VALIDATE MANIFEST
+      # 13. VALIDATE MANIFEST
       - name: Validate Android Manifest
         run: |
           set -e
@@ -187,16 +271,6 @@ jobs:
             android/app/src/main/AndroidManifest.xml
 
           echo "Manifest validation successful."
-
-      # 13. VERIFY APP CONFIGURATION
-      - name: Verify app configuration
-        run: |
-          set -e
-
-          grep -q 'com.nsync.app' \
-            android/app/build.gradle
-
-          echo "Application ID verified."
 
       # 14. BUILD APK
       - name: Build Android APK
