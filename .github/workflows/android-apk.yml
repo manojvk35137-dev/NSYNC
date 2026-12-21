@@ -24,7 +24,6 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: npm
 
       # 3. JAVA
       - name: Setup Java
@@ -53,7 +52,7 @@ jobs:
           set -e
 
           if [ ! -d android ]; then
-            echo "Android project not found. Generating..."
+            echo "Android project not found."
             npx cap add android
           else
             echo "Existing Android project found."
@@ -80,12 +79,10 @@ jobs:
 
           echo "NSYNC native plugin verified."
 
-      # 9. CONFIGURE APP ICON
+      # 9. SET APP ICON
       - name: Set NSYNC App Icon
         run: |
           set -e
-
-          MANIFEST="android/app/src/main/AndroidManifest.xml"
 
           if [ -f "nsync_logo.png" ]; then
             mkdir -p android/app/src/main/res/drawable-nodpi
@@ -176,7 +173,7 @@ jobs:
             'android:name="(\.MainActivity|com\.nsync\.app\.MainActivity)"' \
             "$MANIFEST"
 
-          echo "Manifest verified."
+          echo "Android Manifest verified."
 
       # 13. VERIFY PACKAGE
       - name: Verify Android package
@@ -189,7 +186,7 @@ jobs:
           grep -q 'applicationId.*com.nsync.app' \
             android/app/build.gradle
 
-          echo "Package verified."
+          echo "Android package verified."
 
       # 14. BUILD APK
       - name: Build APK
