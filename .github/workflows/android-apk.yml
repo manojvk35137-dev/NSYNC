@@ -51,8 +51,8 @@ jobs:
           set -e
           npm run build
 
-      # 7. CHECK AND REPAIR ANDROID PROJECT
-      - name: Check Android project
+      # 7. REPAIR ANDROID PROJECT
+      - name: Repair Android project
         run: |
           set -e
 
@@ -60,13 +60,13 @@ jobs:
              [ ! -f android/build.gradle ] || \
              [ ! -f android/app/build.gradle ]; then
 
-            echo "Android project incomplete."
+            echo "Android project incomplete. Creating fresh project."
 
             mkdir -p /tmp/nsync-backup
 
-            if [ -d android/app/src/main/java/com/nsync/app ]; then
-              cp -R android/app/src/main/java/com/nsync/app \
-                /tmp/nsync-backup/
+            if [ -f android/app/build.gradle ]; then
+              cp android/app/build.gradle \
+                /tmp/nsync-backup/app-build.gradle
             fi
 
             if [ -f android/app/src/main/AndroidManifest.xml ]; then
@@ -76,17 +76,16 @@ jobs:
 
             if [ -d android/app/src/main/res ]; then
               cp -R android/app/src/main/res \
-                /tmp/nsync-backup/
+                /tmp/nsync-backup/res
             fi
 
             rm -rf android
 
             npx cap add android
 
-            if [ -d /tmp/nsync-backup/com.nsync.app ]; then
-              mkdir -p android/app/src/main/java/com/nsync/app
-              cp -R /tmp/nsync-backup/com.nsync.app/. \
-                android/app/src/main/java/com/nsync/app/
+            if [ -f /tmp/nsync-backup/app-build.gradle ]; then
+              cp /tmp/nsync-backup/app-build.gradle \
+                android/app/build.gradle
             fi
 
             if [ -f /tmp/nsync-backup/AndroidManifest.xml ]; then
@@ -95,41 +94,44 @@ jobs:
             fi
 
             if [ -d /tmp/nsync-backup/res ]; then
+              mkdir -p android/app/src/main/res
               cp -R /tmp/nsync-backup/res/. \
                 android/app/src/main/res/
             fi
           fi
 
-      # 8. VERIFY NATIVE FILES
-      - name: Verify NSYNC native files
+          echo "Android project ready."
+
+      # 8. RESTORE ALL TRACKED NATIVE SOURCE FILES
+      - name: Restore NSYNC native source files
         run: |
           set -e
 
+          echo "Restoring Kotlin files from GitHub..."
+
+          git checkout HEAD -- android/app/src/main/java
+
           NATIVE_DIR="android/app/src/main/java/com/nsync/app"
 
-          echo "Checking native directory..."
+          echo "Checking native files..."
+          find android/app/src/main/java -type f
 
-          if [ ! -d "$NATIVE_DIR" ]; then
-            find android/app/src/main/java -type f || true
-            echo "Native directory missing."
-            exit 1
-          fi
+          test -s "$NATIVE_DIR/MainActivity.kt"
+          test -s "$NATIVE_DIR/NsyncRemotePlugin.kt"
 
-          echo "Checking MainActivity.kt..."
-          test -f "$NATIVE_DIR/MainActivity.kt"
-
-          echo "Checking NsyncRemotePlugin.kt..."
-          test -f "$NATIVE_DIR/NsyncRemotePlugin.kt"
+          echo "Checking MainActivity registration..."
+          grep -q 'registerPlugin(NsyncRemotePlugin::class.java)' \
+            "$NATIVE_DIR/MainActivity.kt"
 
           echo "Checking plugin annotation..."
-          grep -n 'CapacitorPlugin' \
+          grep -q '@CapacitorPlugin(name = "NsyncRemote")' \
             "$NATIVE_DIR/NsyncRemotePlugin.kt"
 
           echo "Checking ping method..."
-          grep -n 'fun ping' \
+          grep -q 'fun ping(call: PluginCall)' \
             "$NATIVE_DIR/NsyncRemotePlugin.kt"
 
-          echo "Native files verified."
+          echo "NSYNC native files restored and verified."
 
       # 9. SYNC CAPACITOR
       - name: Sync Capacitor
@@ -137,7 +139,7 @@ jobs:
           set -e
           npx cap sync android
 
-      # 10. ENSURE GRADLE WRAPPER
+      # 10. GENERATE GRADLE WRAPPER
       - name: Generate Gradle Wrapper
         run: |
           set -e
@@ -184,14 +186,14 @@ jobs:
           grep -q 'android.permission.INTERNET' \
             android/app/src/main/AndroidManifest.xml
 
-          echo "Manifest valid."
+          echo "Manifest validation successful."
 
       # 13. VERIFY APP CONFIGURATION
       - name: Verify app configuration
         run: |
           set -e
 
-          grep -q "com.nsync.app" \
+          grep -q 'com.nsync.app' \
             android/app/build.gradle
 
           echo "Application ID verified."
@@ -214,11 +216,9 @@ jobs:
 
           APK="android/app/build/outputs/apk/debug/app-debug.apk"
 
-          if [ ! -f "$APK" ]; then
-            echo "APK not generated."
-            exit 1
-          fi
+          test -s "$APK"
 
+          echo "APK successfully generated:"
           ls -lh "$APK"
 
       # 16. UPLOAD APK
