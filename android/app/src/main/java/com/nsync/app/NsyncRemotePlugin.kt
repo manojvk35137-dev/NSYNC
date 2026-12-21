@@ -48,8 +48,6 @@ class NsyncRemotePlugin : Plugin() {
             "vlc" to "org.videolan.vlc"
         )
 
-        // HID mouse report descriptor:
-        // Buttons, relative X, relative Y and wheel.
         private val MOUSE_DESCRIPTOR = byteArrayOf(
             0x05, 0x01,
             0x09, 0x02,
@@ -82,10 +80,6 @@ class NsyncRemotePlugin : Plugin() {
         )
     }
 
-    // =====================================
-    // NATIVE STATE
-    // =====================================
-
     @Volatile
     private var discoveryManager: TvDiscoveryManager? = null
 
@@ -107,9 +101,7 @@ class NsyncRemotePlugin : Plugin() {
     private val destroyed = AtomicBoolean(false)
     private val stateLock = Any()
 
-    // =====================================
     // BLUETOOTH MOUSE STATE
-    // =====================================
 
     @Volatile
     private var bluetoothAdapter: BluetoothAdapter? = null
@@ -241,9 +233,7 @@ class NsyncRemotePlugin : Plugin() {
             }
         }
 
-    // =====================================
     // LIFECYCLE CHECK
-    // =====================================
 
     private fun isDestroyed(): Boolean = destroyed.get()
 
@@ -280,9 +270,7 @@ class NsyncRemotePlugin : Plugin() {
         }
     }
 
-    // =====================================
     // NATIVE PING
-    // =====================================
 
     @PluginMethod
     fun ping(call: PluginCall) {
@@ -298,9 +286,7 @@ class NsyncRemotePlugin : Plugin() {
         call.resolve(result)
     }
 
-    // =====================================
     // IP VALIDATION
-    // =====================================
 
     private fun checkHost(host: String?): String? {
         if (host.isNullOrBlank()) return null
@@ -314,9 +300,7 @@ class NsyncRemotePlugin : Plugin() {
         return value.takeIf { valid.matches(it) }
     }
 
-    // =====================================
     // PACKAGE ID VALIDATION
-    // =====================================
 
     private fun checkPackageId(packageId: String?): String? {
         if (packageId.isNullOrBlank()) return null
@@ -332,9 +316,7 @@ class NsyncRemotePlugin : Plugin() {
         }
     }
 
-    // =====================================
     // PROTECT MODE CHECK
-    // =====================================
 
     private fun checkTvProtection(call: PluginCall): Boolean {
         if (isDestroyed()) {
@@ -358,9 +340,7 @@ class NsyncRemotePlugin : Plugin() {
         ProtectMode.check()
     }
 
-    // =====================================
     // BLUETOOTH PERMISSION
-    // =====================================
 
     private fun hasBluetoothPermission(): Boolean {
         return Build.VERSION.SDK_INT < Build.VERSION_CODES.S ||
@@ -412,9 +392,7 @@ class NsyncRemotePlugin : Plugin() {
         }
     }
 
-    // =====================================
     // START BLUETOOTH MOUSE
-    // =====================================
 
     @PluginMethod
     fun startMouse(call: PluginCall) {
@@ -478,9 +456,7 @@ class NsyncRemotePlugin : Plugin() {
         }
     }
 
-    // =====================================
     // GET PAIRED BLUETOOTH DEVICES
-    // =====================================
 
     @PluginMethod
     fun getMouseDevices(call: PluginCall) {
@@ -511,9 +487,7 @@ class NsyncRemotePlugin : Plugin() {
         }
     }
 
-    // =====================================
     // CONNECT TO PAIRED TV AS MOUSE
-    // =====================================
 
     @PluginMethod
     fun connectMouse(call: PluginCall) {
@@ -571,17 +545,7 @@ class NsyncRemotePlugin : Plugin() {
         }
     }
 
-    // =====================================
     // SEND MOUSE MOVEMENT / BUTTON REPORT
-    //
-    // buttons:
-    // 0 = released
-    // 1 = left
-    // 2 = right
-    // 4 = middle
-    //
-    // dx, dy, wheel: -127 to 127
-    // =====================================
 
     @PluginMethod
     fun sendMouseReport(call: PluginCall) {
@@ -628,9 +592,7 @@ class NsyncRemotePlugin : Plugin() {
         }
     }
 
-    // =====================================
     // STOP BLUETOOTH MOUSE
-    // =====================================
 
     @PluginMethod
     fun stopMouse(call: PluginCall) {
@@ -707,9 +669,7 @@ class NsyncRemotePlugin : Plugin() {
         }
     }
 
-    // =====================================
     // PROTECT MODE ON
-    // =====================================
 
     @PluginMethod
     fun enableTvProtect(call: PluginCall) {
@@ -738,9 +698,7 @@ class NsyncRemotePlugin : Plugin() {
         call.resolve(result)
     }
 
-    // =====================================
     // PROTECT MODE OFF
-    // =====================================
 
     @PluginMethod
     fun disableTvProtect(call: PluginCall) {
@@ -756,9 +714,7 @@ class NsyncRemotePlugin : Plugin() {
         call.resolve(result)
     }
 
-    // =====================================
     // GET PROTECT STATUS
-    // =====================================
 
     @PluginMethod
     fun getTvProtectStatus(call: PluginCall) {
@@ -769,9 +725,7 @@ class NsyncRemotePlugin : Plugin() {
         call.resolve(result)
     }
 
-    // =====================================
     // START TV DISCOVERY
-    // =====================================
 
     @PluginMethod
     fun startDiscovery(call: PluginCall) {
@@ -831,9 +785,7 @@ class NsyncRemotePlugin : Plugin() {
         }
     }
 
-    // =====================================
     // STOP TV DISCOVERY
-    // =====================================
 
     @PluginMethod
     fun stopDiscovery(call: PluginCall) {
@@ -850,9 +802,7 @@ class NsyncRemotePlugin : Plugin() {
         }
     }
 
-    // =====================================
     // SELECT TV
-    // =====================================
 
     @PluginMethod
     fun selectTv(call: PluginCall) {
@@ -879,9 +829,7 @@ class NsyncRemotePlugin : Plugin() {
         call.resolve(result)
     }
 
-    // =====================================
     // START PAIRING
-    // =====================================
 
     @PluginMethod
     fun startPairing(call: PluginCall) {
@@ -963,9 +911,7 @@ class NsyncRemotePlugin : Plugin() {
         }
     }
 
-    // =====================================
     // FINISH PAIRING
-    // =====================================
 
     @PluginMethod
     fun finishPairing(call: PluginCall) {
@@ -1015,9 +961,7 @@ class NsyncRemotePlugin : Plugin() {
         }
     }
 
-    // =====================================
     // CANCEL PAIRING
-    // =====================================
 
     @PluginMethod
     fun cancelPairing(call: PluginCall) {
@@ -1030,9 +974,7 @@ class NsyncRemotePlugin : Plugin() {
         call.resolve()
     }
 
-    // =====================================
     // CONNECT REMOTE
-    // =====================================
 
     @PluginMethod
     fun connectRemote(call: PluginCall) {
@@ -1096,9 +1038,7 @@ class NsyncRemotePlugin : Plugin() {
         }
     }
 
-    // =====================================
     // SEND REMOTE KEY
-    // =====================================
 
     @PluginMethod
     fun sendKey(call: PluginCall) {
@@ -1151,9 +1091,7 @@ class NsyncRemotePlugin : Plugin() {
         }
     }
 
-    // =====================================
     // LAUNCH TV APP
-    // =====================================
 
     @PluginMethod
     fun launchApp(call: PluginCall) {
@@ -1205,9 +1143,7 @@ class NsyncRemotePlugin : Plugin() {
         }
     }
 
-    // =====================================
     // DISCONNECT REMOTE
-    // =====================================
 
     @PluginMethod
     fun disconnectRemote(call: PluginCall) {
@@ -1231,9 +1167,7 @@ class NsyncRemotePlugin : Plugin() {
         }
     }
 
-    // =====================================
     // PAIRING STATE NAME
-    // =====================================
 
     private fun stateName(state: AtvPairingState): String {
         return when (state) {
@@ -1250,9 +1184,7 @@ class NsyncRemotePlugin : Plugin() {
         }
     }
 
-    // =====================================
     // CLOSE PAIRING
-    // =====================================
 
     private fun closePairingInternal() {
         val manager = pairingManager
@@ -1274,9 +1206,7 @@ class NsyncRemotePlugin : Plugin() {
         }
     }
 
-    // =====================================
     // DESTROY CLEANUP
-    // =====================================
 
     override fun handleOnDestroy() {
         destroyed.set(true)
