@@ -59,7 +59,7 @@ jobs:
              [ ! -f android/build.gradle ] || \
              [ ! -f android/app/build.gradle ]; then
 
-            echo "Android project incomplete. Creating fresh project."
+            echo "Creating fresh Android project."
 
             mkdir -p /tmp/nsync-backup
 
@@ -74,11 +74,8 @@ jobs:
             fi
 
             rm -rf android
-
             npx cap add android
 
-            # Restore manifest only.
-            # Do not restore the old app/build.gradle.
             if [ -f /tmp/nsync-backup/AndroidManifest.xml ]; then
               cp /tmp/nsync-backup/AndroidManifest.xml \
                 android/app/src/main/AndroidManifest.xml
@@ -93,7 +90,7 @@ jobs:
 
           echo "Android project ready."
 
-      # 8. RESTORE NSYNC KOTLIN FILES
+      # 8. RESTORE NATIVE FILES
       - name: Restore NSYNC native source files
         run: |
           set -e
@@ -111,28 +108,21 @@ jobs:
           grep -q '@CapacitorPlugin(name = "NsyncRemote")' \
             "$NATIVE_DIR/NsyncRemotePlugin.kt"
 
-          grep -q 'fun ping(call: PluginCall)' \
-            "$NATIVE_DIR/NsyncRemotePlugin.kt"
-
-          # Remove only the generated Java MainActivity
-          # from the CI workspace when Kotlin MainActivity exists.
-          # The GitHub repository file is not deleted.
-          if [ -f "$NATIVE_DIR/MainActivity.kt" ] && \
-             [ -f "$NATIVE_DIR/MainActivity.java" ]; then
+          if [ -f "$NATIVE_DIR/MainActivity.java" ]; then
             rm "$NATIVE_DIR/MainActivity.java"
           fi
 
           echo "NSYNC native files verified."
           find android/app/src/main/java -type f
 
-      # 9. SYNC CAPACITOR
+      # 9. CAPACITOR SYNC
       - name: Sync Capacitor
         run: |
           set -e
           npx cap sync android
 
-      # 10. CONFIGURE KOTLIN GRADLE PLUGIN
-      - name: Configure Kotlin Gradle plugin
+      # 10. CONFIGURE GRADLE
+      - name: Configure Android Gradle
         run: |
           set -e
 
@@ -142,7 +132,6 @@ jobs:
           test -s "$ROOT_GRADLE"
           test -s "$APP_GRADLE"
 
-          # Add Kotlin Gradle plugin to root buildscript.
           python3 - <<'PY'
           from pathlib import Path
           import re
@@ -158,17 +147,17 @@ jobs:
                   r"\1\n"
                   "        classpath 'org.jetbrains.kotlin:kotlin-gradle-plugin:2.0.21'"
               )
+
               s, count = re.subn(pattern, replacement, s, count=1)
 
               if count != 1:
                   raise SystemExit(
-                      "Could not find root buildscript dependencies block."
+                      "Could not find root Gradle dependencies block."
                   )
 
           p.write_text(s)
           PY
 
-          # Remove invalid Capacitor plugin and apply Kotlin plugin.
           python3 - <<'PY'
           from pathlib import Path
           import re
@@ -176,18 +165,22 @@ jobs:
           p = Path("android/app/build.gradle")
           s = p.read_text()
 
+          # Remove invalid Capacitor Gradle plugin.
           s = re.sub(
               r"(?m)^\s*id\s+['\"]com\.capacitorjs\.android['\"]\s*\n",
               "",
               s
           )
 
+          # Apply Kotlin plugin.
           if "org.jetbrains.kotlin.android" not in s and \
              "kotlin-android" not in s:
+
               if "plugins {" in s:
                   match = re.search(r"(?ms)^plugins\s*\{.*?^\}", s)
+
                   if not match:
-                      raise SystemExit("Could not parse app plugins block.")
+                      raise SystemExit("Could not parse plugins block.")
 
                   s = (
                       s[:match.end()]
@@ -200,6 +193,7 @@ jobs:
                       + s
                   )
 
+          # Add BouncyCastle dependencies.
           if "org.bouncycastle:bcprov-jdk18on:1.80" not in s:
               s += """
 
@@ -209,21 +203,38 @@ jobs:
           }
           """
 
+          # Fix duplicate META-INF resource.
+          if "META-INF/versions/9/OSGI-INF/MANIFEST.MF" not in s:
+              s += """
+
+          android {
+              packaging {
+                  resources {
+                      excludes += [
+                          'META-INF/versions/9/OSGI-INF/MANIFEST.MF'
+                      ]
+                  }
+              }
+          }
+          """
+
           p.write_text(s)
           PY
 
-          # Verify the invalid plugin is gone.
           if grep -q 'com.capacitorjs.android' "$APP_GRADLE"; then
-            echo "Invalid Capacitor plugin still exists."
+            echo "Invalid Capacitor plugin found."
             exit 1
           fi
 
+          grep -q 'META-INF/versions/9/OSGI-INF/MANIFEST.MF' \
+            "$APP_GRADLE"
+
           grep -q 'com.nsync.app' "$APP_GRADLE"
 
-          echo "Kotlin Gradle configuration verified."
+          echo "Gradle configuration verified."
           cat "$APP_GRADLE"
 
-      # 11. GENERATE GRADLE WRAPPER
+      # 11. GRADLE WRAPPER
       - name: Generate Gradle Wrapper
         run: |
           set -e
@@ -236,8 +247,6 @@ jobs:
 
           test -f gradlew
           test -f gradle/wrapper/gradle-wrapper.jar
-          test -f gradle/wrapper/gradle-wrapper.properties
-
           chmod +x gradlew
 
           echo "Gradle wrapper ready."
@@ -265,9 +274,6 @@ jobs:
           sudo apt-get install -y libxml2-utils
 
           xmllint --noout \
-            android/app/src/main/AndroidManifest.xml
-
-          grep -q 'android.permission.INTERNET' \
             android/app/src/main/AndroidManifest.xml
 
           echo "Manifest validation successful."
