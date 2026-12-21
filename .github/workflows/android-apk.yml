@@ -87,9 +87,12 @@ jobs:
         run: |
           set -e
 
-          git checkout HEAD -- android/app/src/main/java
-
           NATIVE_DIR="android/app/src/main/java/com/nsync/app"
+
+          mkdir -p "$NATIVE_DIR"
+
+          # Restore native files from the repository.
+          git checkout HEAD -- android/app/src/main/java
 
           test -s "$NATIVE_DIR/MainActivity.kt"
           test -s "$NATIVE_DIR/NsyncRemotePlugin.kt"
@@ -97,9 +100,29 @@ jobs:
           grep -q 'registerPlugin(NsyncRemotePlugin::class.java)' \
             "$NATIVE_DIR/MainActivity.kt"
 
-          # Supports both single-line and multi-line annotations.
-          grep -Eq '@CapacitorPlugin[[:space:]]*\([[:space:]]*name[[:space:]]*=[[:space:]]*"NsyncRemote"' \
-            "$NATIVE_DIR/NsyncRemotePlugin.kt"
+          # Verify single-line or multiline annotation.
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+
+          p = Path(
+              "android/app/src/main/java/com/nsync/app/NsyncRemotePlugin.kt"
+          )
+
+          content = p.read_text(encoding="utf-8")
+
+          pattern = (
+              r'@CapacitorPlugin\s*'
+              r'\(\s*name\s*=\s*"NsyncRemote"'
+          )
+
+          if not re.search(pattern, content, re.S):
+              raise SystemExit(
+                  "ERROR: NsyncRemote annotation not found."
+              )
+
+          print("NSYNC plugin annotation verified.")
+          PY
 
           if [ -f "$NATIVE_DIR/MainActivity.java" ]; then
             rm "$NATIVE_DIR/MainActivity.java"
