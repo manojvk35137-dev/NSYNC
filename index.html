@@ -4,7 +4,7 @@
 
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <meta name="theme-color" content="#080d1b">
     <meta name="description" content="NSYNC Smart TV Remote">
 
@@ -113,7 +113,6 @@
                 Connect to TV
             </button>
 
-            <!-- DISCONNECT WITH NEW ICON -->
             <button
                 id="disconnectBtn"
                 class="secondary-btn disconnect-btn"
@@ -163,7 +162,6 @@
                 Start Pairing
             </button>
 
-            <!-- PIN -->
             <div id="pinSection" class="pin-section" hidden>
 
                 <label for="pairingPin">
@@ -242,14 +240,11 @@
                 <span class="section-icon">🎮</span>
             </div>
 
-            <!-- TOP BUTTONS -->
             <div class="remote-top-buttons">
 
                 <button class="remote-button power-button"
                     data-key="POWER" type="button"
-                    aria-label="Power">
-                    ⏻
-                </button>
+                    aria-label="Power">⏻</button>
 
                 <button class="remote-button"
                     data-key="HOME" type="button">
@@ -265,7 +260,6 @@
 
             </div>
 
-            <!-- D PAD -->
             <div class="dpad">
 
                 <button class="remote-button dpad-up"
@@ -285,7 +279,6 @@
 
             </div>
 
-            <!-- VOLUME -->
             <div class="remote-control-row">
 
                 <button class="remote-button"
@@ -308,7 +301,6 @@
 
             </div>
 
-            <!-- MEDIA -->
             <div class="media-controls">
 
                 <button class="remote-button"
@@ -376,6 +368,7 @@
         <div class="footer-logo">NSYNC</div>
         <p>Smart TV Remote Controller</p>
         <p class="footer-version">Version 1.0.0</p>
+        <p class="created-by">Created by Nidhin</p>
     </footer>
 
 </div>
@@ -388,7 +381,6 @@
     aria-live="polite">
 </div>
 
-<!-- JAVASCRIPT -->
 <script type="module" src="./script.js"></script>
 
 </body>
