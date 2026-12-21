@@ -59,6 +59,7 @@ let discoveryListener = null;
 let discoveryErrorListener = null;
 let protectListener = null;
 let toastTimer = null;
+let discoveryTimer = null;
 
 // ==========================================
 // PLATFORM
@@ -71,7 +72,6 @@ function getNativePlugin(showMessage = true) {
         if (showMessage) {
             toast("Open the installed NSYNC Android APK.");
         }
-
         return null;
     }
 
@@ -111,9 +111,7 @@ function setConnectionStatus(message, connected = false) {
         el.connectionStatus.textContent = message;
     }
 
-    if (el.connectionDot) {
-        el.connectionDot.classList.toggle("connected", connected);
-    }
+    el.connectionDot?.classList.toggle("connected", connected);
 
     if (el.remoteStatus) {
         el.remoteStatus.textContent = message;
@@ -155,29 +153,12 @@ function resetRemoteUI(status = "DISCONNECTED") {
     paired = false;
     pairingStarted = false;
 
-    if (el.remotePanel) {
-        el.remotePanel.hidden = true;
-    }
-
-    if (el.disconnectBtn) {
-        el.disconnectBtn.hidden = true;
-    }
-
-    if (el.connectBtn) {
-        el.connectBtn.hidden = false;
-    }
-
-    if (el.pinSection) {
-        el.pinSection.hidden = true;
-    }
-
-    if (el.pairingPanel) {
-        el.pairingPanel.hidden = true;
-    }
-
-    if (el.pairingPin) {
-        el.pairingPin.value = "";
-    }
+    if (el.remotePanel) el.remotePanel.hidden = true;
+    if (el.disconnectBtn) el.disconnectBtn.hidden = true;
+    if (el.connectBtn) el.connectBtn.hidden = false;
+    if (el.pinSection) el.pinSection.hidden = true;
+    if (el.pairingPanel) el.pairingPanel.hidden = true;
+    if (el.pairingPin) el.pairingPin.value = "";
 
     setConnectionStatus(status, false);
 }
@@ -246,21 +227,17 @@ function updateProtectUI() {
 }
 
 // ==========================================
-// PROTECT MODE STATUS
+// PROTECT STATUS
 // ==========================================
 
 async function loadProtectStatus() {
     const plugin = getNativePlugin(false);
-
     if (!plugin) return;
 
     try {
         const result = await plugin.getTvProtectStatus();
-
         protectEnabled = result.protected === true;
-
         updateProtectUI();
-
     } catch (error) {
         console.error("Protect status error:", error);
     }
@@ -288,11 +265,9 @@ async function setProtectMode(enabled) {
             protectEnabled = true;
 
             await stopDiscovery();
-
             resetRemoteUI("PROTECTED");
 
             toast("Protect Mode enabled.");
-
         } else {
             await plugin.disableTvProtect();
 
@@ -307,7 +282,6 @@ async function setProtectMode(enabled) {
 
             toast("Protect Mode disabled.");
         }
-
     } catch (error) {
         console.error("Protect Mode error:", error);
 
@@ -317,7 +291,6 @@ async function setProtectMode(enabled) {
         } catch (_) {}
 
         toast(error.message || "Could not change Protect Mode.");
-
     } finally {
         busy = false;
         updateProtectUI();
@@ -335,20 +308,12 @@ el.protectToggle?.addEventListener("change", event => {
 
 function updateSelectedTV() {
     if (!selectedTV) {
-        if (el.selectedPanel) {
-            el.selectedPanel.hidden = true;
-        }
-
-        if (el.connectBtn) {
-            el.connectBtn.disabled = true;
-        }
-
+        if (el.selectedPanel) el.selectedPanel.hidden = true;
+        if (el.connectBtn) el.connectBtn.disabled = true;
         return;
     }
 
-    if (el.selectedPanel) {
-        el.selectedPanel.hidden = false;
-    }
+    if (el.selectedPanel) el.selectedPanel.hidden = false;
 
     if (el.selectedTvName) {
         el.selectedTvName.textContent = selectedTV.name;
@@ -361,7 +326,6 @@ function updateSelectedTV() {
     if (el.connectBtn) {
         el.connectBtn.disabled =
             protectEnabled || busy || disconnecting;
-
         el.connectBtn.hidden = remoteConnected;
     }
 
@@ -389,13 +353,10 @@ async function selectTV(tv) {
     }
 
     const plugin = getNativePlugin();
-
     if (!plugin) return;
 
     try {
-        await plugin.selectTv({
-            host: tv.host
-        });
+        await plugin.selectTv({ host: tv.host });
 
         selectedTV = {
             name: tv.name || "Android TV",
@@ -404,7 +365,6 @@ async function selectTV(tv) {
         };
 
         resetRemoteUI("TV SELECTED");
-
         updateSelectedTV();
 
         document.querySelectorAll(".device-item").forEach(item => {
@@ -415,7 +375,6 @@ async function selectTV(tv) {
         });
 
         toast("Selected " + selectedTV.name);
-
     } catch (error) {
         toast(error.message || "Could not select TV.");
     }
@@ -427,7 +386,6 @@ async function selectTV(tv) {
 
 function renderTV(tv) {
     if (!tv || !validIP(tv.host)) return;
-
     if (discoveredTVs.has(tv.host)) return;
 
     discoveredTVs.set(tv.host, tv);
@@ -435,7 +393,6 @@ function renderTV(tv) {
     if (!el.deviceList) return;
 
     const item = document.createElement("div");
-
     item.className = "device-item";
     item.dataset.host = tv.host;
 
@@ -451,16 +408,12 @@ function renderTV(tv) {
     details.append(name, ip);
 
     const button = document.createElement("button");
-
     button.type = "button";
     button.textContent = "Select";
 
-    button.addEventListener("click", () => {
-        selectTV(tv);
-    });
+    button.addEventListener("click", () => selectTV(tv));
 
     item.append(details, button);
-
     el.deviceList.appendChild(item);
 
     if (el.discoveryStatus) {
@@ -470,7 +423,7 @@ function renderTV(tv) {
 }
 
 // ==========================================
-// REMOVE DISCOVERY LISTENERS
+// LISTENER CLEANUP
 // ==========================================
 
 async function removeDiscoveryListeners() {
@@ -494,6 +447,11 @@ async function stopDiscovery() {
     const plugin = getNativePlugin(false);
 
     discoveryRunning = false;
+
+    if (discoveryTimer) {
+        clearTimeout(discoveryTimer);
+        discoveryTimer = null;
+    }
 
     try {
         await plugin?.stopDiscovery();
@@ -536,7 +494,6 @@ async function findTVs() {
         el.deviceList.replaceChildren();
 
         const empty = document.createElement("p");
-
         empty.className = "empty-state";
         empty.textContent = "Searching for Android TVs...";
 
@@ -587,7 +544,7 @@ async function findTVs() {
 
         await plugin.startDiscovery();
 
-        setTimeout(async () => {
+        discoveryTimer = setTimeout(async () => {
             if (!discoveryRunning) return;
 
             await stopDiscovery();
@@ -608,7 +565,6 @@ async function findTVs() {
 
                 el.deviceList.appendChild(empty);
             }
-
         }, 15000);
 
     } catch (error) {
@@ -626,7 +582,7 @@ async function findTVs() {
 el.findTvBtn?.addEventListener("click", findTVs);
 
 // ==========================================
-// MANUAL IP SELECTION
+// MANUAL IP
 // ==========================================
 
 el.manualConnectBtn?.addEventListener("click", async () => {
@@ -667,7 +623,6 @@ async function startPairing() {
     }
 
     busy = true;
-
     updateSelectedTV();
     updateProtectUI();
 
@@ -689,28 +644,20 @@ async function startPairing() {
 
         pairingStarted = true;
 
-        if (el.pairingPanel) {
-            el.pairingPanel.hidden = false;
-        }
-
-        if (el.pinSection) {
-            el.pinSection.hidden = false;
-        }
+        if (el.pairingPanel) el.pairingPanel.hidden = false;
+        if (el.pinSection) el.pinSection.hidden = false;
 
         setPairingStatus("Enter the PIN shown on your TV.");
         setConnectionStatus("WAITING FOR PIN", false);
 
         toast("Pairing request sent.");
-
     } catch (error) {
         setPairingStatus(error.message || "Pairing failed.");
         setConnectionStatus("NOT CONNECTED", false);
 
         toast(error.message || "Could not start pairing.");
-
     } finally {
         busy = false;
-
         updateSelectedTV();
         updateProtectUI();
     }
@@ -761,9 +708,7 @@ async function finishPairing() {
     try {
         setPairingStatus("Verifying PIN...");
 
-        const result = await plugin.finishPairing({
-            pin
-        });
+        const result = await plugin.finishPairing({ pin });
 
         if (result.state !== "paired") {
             throw new Error(
@@ -774,13 +719,8 @@ async function finishPairing() {
         pairingStarted = false;
         paired = true;
 
-        if (el.pinSection) {
-            el.pinSection.hidden = true;
-        }
-
-        if (el.pairingPin) {
-            el.pairingPin.value = "";
-        }
+        if (el.pinSection) el.pinSection.hidden = true;
+        if (el.pairingPin) el.pairingPin.value = "";
 
         setPairingStatus("Pairing successful. Connecting remote...");
 
@@ -793,10 +733,8 @@ async function finishPairing() {
         setConnectionStatus("PAIRING FAILED", false);
 
         toast(error.message || "Could not verify PIN.");
-
     } finally {
         busy = false;
-
         updateSelectedTV();
         updateProtectUI();
     }
@@ -827,28 +765,16 @@ async function connectRemote() {
 
     if (protectEnabled) {
         await plugin.disconnectRemote();
-
         throw new Error("Protect Mode is ON.");
     }
 
     remoteConnected = true;
     paired = true;
 
-    if (el.remotePanel) {
-        el.remotePanel.hidden = false;
-    }
-
-    if (el.disconnectBtn) {
-        el.disconnectBtn.hidden = false;
-    }
-
-    if (el.connectBtn) {
-        el.connectBtn.hidden = true;
-    }
-
-    if (el.pairingPanel) {
-        el.pairingPanel.hidden = true;
-    }
+    if (el.remotePanel) el.remotePanel.hidden = false;
+    if (el.disconnectBtn) el.disconnectBtn.hidden = false;
+    if (el.connectBtn) el.connectBtn.hidden = true;
+    if (el.pairingPanel) el.pairingPanel.hidden = true;
 
     setConnectionStatus("CONNECTED", true);
     setPairingStatus("Connected to " + selectedTV.name);
@@ -872,23 +798,14 @@ el.cancelPairingBtn?.addEventListener("click", async () => {
         paired = false;
         remoteConnected = false;
 
-        if (el.pinSection) {
-            el.pinSection.hidden = true;
-        }
-
-        if (el.pairingPanel) {
-            el.pairingPanel.hidden = true;
-        }
-
-        if (el.pairingPin) {
-            el.pairingPin.value = "";
-        }
+        if (el.pinSection) el.pinSection.hidden = true;
+        if (el.pairingPanel) el.pairingPanel.hidden = true;
+        if (el.pairingPin) el.pairingPin.value = "";
 
         setPairingStatus("Pairing cancelled.");
         setConnectionStatus("NOT CONNECTED", false);
 
         toast("Pairing cancelled.");
-
     } catch (error) {
         toast(error.message || "Could not cancel pairing.");
     }
@@ -931,7 +848,6 @@ async function sendKey(key) {
     }
 
     const plugin = getNativePlugin();
-
     if (!plugin) return;
 
     const keyCode = KEY_CODES[key];
@@ -942,10 +858,7 @@ async function sendKey(key) {
     }
 
     try {
-        await plugin.sendKey({
-            keyCode
-        });
-
+        await plugin.sendKey({ keyCode });
     } catch (error) {
         console.error("Remote key error:", error);
 
@@ -976,41 +889,70 @@ const SUPPORTED_APPS = {
     vlc: "VLC"
 };
 
+async function launchTVApp(options = {}) {
+    if (protectEnabled) {
+        toast("Protect Mode is ON.");
+        return;
+    }
+
+    if (!remoteConnected || !paired) {
+        toast("Connect to your TV first.");
+        return;
+    }
+
+    const plugin = getNativePlugin();
+    if (!plugin) return;
+
+    const packageId = options.packageId?.trim();
+    const app = options.app?.toLowerCase();
+
+    if (!packageId && !SUPPORTED_APPS[app]) {
+        toast("Invalid TV app.");
+        return;
+    }
+
+    try {
+        toast("Opening " + (options.name || SUPPORTED_APPS[app] || "TV app") + "...");
+
+        const result = packageId
+            ? await plugin.launchApp({ packageId })
+            : await plugin.launchApp({ app });
+
+        if (result?.success) {
+            toast("TV app launch request sent.");
+        }
+    } catch (error) {
+        toast(error.message || "Could not launch TV app.");
+    }
+}
+
 document.querySelectorAll("[data-app]").forEach(button => {
-    button.addEventListener("click", async () => {
-        if (protectEnabled) {
-            toast("Protect Mode is ON.");
-            return;
-        }
-
-        if (!remoteConnected || !paired) {
-            toast("Connect to your TV first.");
-            return;
-        }
-
-        const app = button.dataset.app;
-
-        if (!SUPPORTED_APPS[app]) {
-            toast("Unsupported app.");
-            return;
-        }
-
-        const plugin = getNativePlugin();
-
-        if (!plugin) return;
-
-        try {
-            toast("Opening " + SUPPORTED_APPS[app] + "...");
-
-            await plugin.launchApp({
-                app
-            });
-
-        } catch (error) {
-            toast(error.message || "Could not launch app.");
-        }
+    button.addEventListener("click", () => {
+        launchTVApp({
+            app: button.dataset.app,
+            name: SUPPORTED_APPS[button.dataset.app]
+        });
     });
 });
+
+// ==========================================
+// CUSTOM APP LAUNCH
+// ==========================================
+
+// Other UI code can call:
+// launchCustomTVApp("My TV App", "com.example.tvapp");
+
+async function launchCustomTVApp(name, packageId) {
+    if (!name || !packageId) {
+        toast("App name and Package ID are required.");
+        return;
+    }
+
+    await launchTVApp({
+        name,
+        packageId
+    });
+}
 
 // ==========================================
 // DISCONNECT
@@ -1042,12 +984,9 @@ async function disconnectTV() {
         setPairingStatus("Disconnected from TV.");
 
         toast("TV disconnected.");
-
     } catch (error) {
         console.error("Disconnect error:", error);
-
         toast(error.message || "Disconnect request failed.");
-
     } finally {
         disconnecting = false;
 
@@ -1067,7 +1006,6 @@ async function disconnectTV() {
 
 async function registerProtectListener() {
     const plugin = getNativePlugin(false);
-
     if (!plugin) return;
 
     try {
@@ -1078,11 +1016,8 @@ async function registerProtectListener() {
 
                 if (protectEnabled) {
                     await stopDiscovery();
-
                     resetRemoteUI("PROTECTED");
-
                     toast("Protect Mode enabled.");
-
                 } else {
                     setConnectionStatus(
                         selectedTV ? "TV SELECTED" : "READY TO CONNECT",
@@ -1094,22 +1029,19 @@ async function registerProtectListener() {
                 updateSelectedTV();
             }
         );
-
     } catch (error) {
         console.warn("Protect listener:", error);
     }
 }
 
 // ==========================================
-// NATIVE PLUGIN INITIALIZATION
+// NATIVE INITIALIZATION
 // ==========================================
 
 async function initializeNSYNC() {
     if (!isAndroidApp) {
         setConnectionStatus("ANDROID APP REQUIRED", false);
-
         toast("Install and open the NSYNC Android APK.");
-
         return;
     }
 
@@ -1186,9 +1118,22 @@ if (document.readyState === "loading") {
 // ==========================================
 
 window.addEventListener("beforeunload", () => {
+    if (discoveryTimer) clearTimeout(discoveryTimer);
+
     stopDiscovery();
 
     discoveryListener?.remove();
     discoveryErrorListener?.remove();
     protectListener?.remove();
 });
+
+// ==========================================
+// OPTIONAL GLOBAL APP FUNCTION
+// ==========================================
+
+window.NSYNC = {
+    launchCustomTVApp,
+    launchTVApp,
+    sendKey,
+    disconnectTV
+};
