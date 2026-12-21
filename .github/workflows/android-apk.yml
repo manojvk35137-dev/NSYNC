@@ -90,28 +90,7 @@ jobs:
             cp nsync_logo.png \
               android/app/src/main/res/drawable-nodpi/nsync_logo.png
 
-            python3 - <<'PY'
-          from pathlib import Path
-          import re
-
-          path = Path("android/app/src/main/AndroidManifest.xml")
-          content = path.read_text()
-
-          if not re.search(r'<application\b', content):
-              raise SystemExit("Application tag not found")
-
-          if 'android:icon=' not in content:
-              content = re.sub(
-                  r'<application\b',
-                  '<application android:icon="@drawable/nsync_logo"',
-                  content,
-                  count=1
-              )
-
-          path.write_text(content)
-          PY
-
-            echo "NSYNC icon configured."
+            echo "NSYNC logo copied."
           else
             echo "Logo not found. Using default icon."
           fi
@@ -125,17 +104,29 @@ jobs:
 
           test -f "$GRADLE"
 
-          grep -q 'bcprov-jdk18on' "$GRADLE" || \
-            sed -i '/^dependencies {/a\
-              implementation "org.bouncycastle:bcprov-jdk18on:1.80"\
-              implementation "org.bouncycastle:bcpkix-jdk18on:1.80"' \
-              "$GRADLE"
-
           python3 - <<'PY'
           from pathlib import Path
 
           path = Path("android/app/build.gradle")
           content = path.read_text()
+
+          dependencies = [
+              'implementation "org.bouncycastle:bcprov-jdk18on:1.80"',
+              'implementation "org.bouncycastle:bcpkix-jdk18on:1.80"'
+          ]
+
+          if "dependencies {" not in content:
+              raise SystemExit("Gradle dependencies block not found")
+
+          for dependency in dependencies:
+              artifact = dependency.split(":")[1]
+
+              if artifact not in content:
+                  content = content.replace(
+                      "dependencies {",
+                      "dependencies {\n    " + dependency,
+                      1
+                  )
 
           if "META-INF/versions/9/OSGI-INF/MANIFEST.MF" not in content:
               packaging = '''
@@ -147,20 +138,78 @@ jobs:
                   }
               }
           '''
+
+              if "android {" not in content:
+                  raise SystemExit("Android block not found")
+
               content = content.replace(
                   "android {",
-                  "android {" + packaging,
+                  "android {\n" + packaging,
                   1
               )
 
           path.write_text(content)
           PY
 
+          echo "Gradle configuration checked."
+
       # 11. CAPACITOR SYNC
       - name: Sync Android
         run: npx cap sync android
 
-      # 12. VERIFY MANIFEST
+      # 12. FIX AND NORMALIZE MANIFEST
+      - name: Fix Android Manifest
+        run: |
+          set -e
+
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+
+          path = Path("android/app/src/main/AndroidManifest.xml")
+
+          if not path.exists():
+              raise SystemExit("AndroidManifest.xml not found")
+
+          content = path.read_text(encoding="utf-8-sig")
+
+          # Remove leading whitespace and XML declaration.
+          content = content.lstrip()
+
+          content = re.sub(
+              r'^<\?xml\s+[^?]*\?>\s*',
+              '',
+              content,
+              count=1
+          )
+
+          content = content.lstrip()
+
+          if not content.startswith("<manifest"):
+              raise SystemExit(
+                  "Manifest must start with <manifest>. Check file contents."
+              )
+
+          # Add app icon when logo exists.
+          logo = Path(
+              "android/app/src/main/res/drawable-nodpi/nsync_logo.png"
+          )
+
+          if logo.exists():
+              if not re.search(r'android:icon\s*=', content):
+                  content = re.sub(
+                      r'<application\b',
+                      '<application android:icon="@drawable/nsync_logo"',
+                      content,
+                      count=1
+                  )
+
+          path.write_text(content, encoding="utf-8")
+
+          print("Manifest normalized successfully.")
+          PY
+
+      # 13. VERIFY MANIFEST
       - name: Check Android Manifest
         run: |
           set -e
@@ -173,9 +222,11 @@ jobs:
             'android:name="(\.MainActivity|com\.nsync\.app\.MainActivity)"' \
             "$MANIFEST"
 
+          grep -q 'android.permission.INTERNET' "$MANIFEST"
+
           echo "Android Manifest verified."
 
-      # 13. VERIFY PACKAGE
+      # 14. VERIFY PACKAGE
       - name: Verify Android package
         run: |
           set -e
@@ -188,7 +239,7 @@ jobs:
 
           echo "Android package verified."
 
-      # 14. BUILD APK
+      # 15. BUILD APK
       - name: Build APK
         run: |
           set -e
@@ -199,7 +250,7 @@ jobs:
 
           ./gradlew clean assembleDebug --stacktrace
 
-      # 15. VERIFY APK
+      # 16. VERIFY APK
       - name: Verify APK
         run: |
           set -e
@@ -212,7 +263,7 @@ jobs:
 
           echo "NSYNC APK successfully generated."
 
-      # 16. UPLOAD APK
+      # 17. UPLOAD APK
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
