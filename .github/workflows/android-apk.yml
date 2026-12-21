@@ -15,42 +15,35 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      # 1. CHECKOUT
       - name: Checkout
         uses: actions/checkout@v4
 
-      # 2. NODE.JS
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
           node-version: 22
 
-      # 3. JAVA
       - name: Setup Java
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: 21
 
-      # 4. GRADLE
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: 8.13
 
-      # 5. INSTALL DEPENDENCIES
       - name: Install dependencies
         run: |
           set -e
           npm install --legacy-peer-deps
 
-      # 6. BUILD WEB APP
       - name: Build web app
         run: |
           set -e
           npm run build
 
-      # 7. REPAIR ANDROID PROJECT
       - name: Repair Android project
         run: |
           set -e
@@ -90,7 +83,6 @@ jobs:
 
           echo "Android project ready."
 
-      # 8. RESTORE NATIVE FILES
       - name: Restore NSYNC native source files
         run: |
           set -e
@@ -105,7 +97,8 @@ jobs:
           grep -q 'registerPlugin(NsyncRemotePlugin::class.java)' \
             "$NATIVE_DIR/MainActivity.kt"
 
-          grep -q '@CapacitorPlugin(name = "NsyncRemote")' \
+          # Supports both single-line and multi-line annotations.
+          grep -Eq '@CapacitorPlugin[[:space:]]*\([[:space:]]*name[[:space:]]*=[[:space:]]*"NsyncRemote"' \
             "$NATIVE_DIR/NsyncRemotePlugin.kt"
 
           if [ -f "$NATIVE_DIR/MainActivity.java" ]; then
@@ -115,18 +108,14 @@ jobs:
           echo "NSYNC native files verified."
           find android/app/src/main/java -type f
 
-      # 9. CAPACITOR SYNC
       - name: Sync Capacitor
         run: |
           set -e
           npx cap sync android
 
-      # 10. GENERATE PREMIUM NSYNC APP ICON
       - name: Generate NSYNC App Icon
         run: |
           set -e
-
-          echo "Checking NSYNC logo..."
 
           test -s nsync-logo.png
 
@@ -137,10 +126,7 @@ jobs:
           from pathlib import Path
           import xml.etree.ElementTree as ET
 
-          # Read logo
           source = Image.open("nsync-logo.png").convert("RGBA")
-
-          # Create square canvas
           size = max(source.size)
 
           canvas = Image.new(
@@ -161,7 +147,6 @@ jobs:
 
           res = Path("android/app/src/main/res")
 
-          # Launcher icon sizes
           icon_sizes = {
               "mipmap-mdpi": 48,
               "mipmap-hdpi": 72,
@@ -181,7 +166,6 @@ jobs:
 
               icon.save(target / "ic_launcher.png")
 
-          # Adaptive foreground
           drawable = res / "drawable"
           drawable.mkdir(parents=True, exist_ok=True)
 
@@ -190,11 +174,8 @@ jobs:
               Image.Resampling.LANCZOS
           )
 
-          foreground.save(
-              drawable / "nsync_launcher.png"
-          )
+          foreground.save(drawable / "nsync_launcher.png")
 
-          # Adaptive background
           values = res / "values"
           values.mkdir(parents=True, exist_ok=True)
 
@@ -205,7 +186,6 @@ jobs:
               encoding="utf-8"
           )
 
-          # Adaptive icon XML
           adaptive = res / "mipmap-anydpi-v26"
           adaptive.mkdir(parents=True, exist_ok=True)
 
@@ -217,13 +197,11 @@ jobs:
               encoding="utf-8"
           )
 
-          # Fix AndroidManifest XML before parsing
           manifest = Path(
               "android/app/src/main/AndroidManifest.xml"
           )
 
           content = manifest.read_text(encoding="utf-8-sig")
-
           lines = content.splitlines()
 
           lines = [
@@ -232,11 +210,9 @@ jobs:
           ]
 
           content = "\n".join(lines).lstrip()
-
           root = ET.fromstring(content)
 
           android_ns = "{http://schemas.android.com/apk/res/android}"
-
           application = root.find("application")
 
           if application is None:
@@ -263,12 +239,9 @@ jobs:
               xml_declaration=True
           )
 
-          print("NSYNC Premium App Icon generated successfully.")
+          print("NSYNC App Icon generated.")
           PY
 
-          echo "Launcher icon ready."
-
-      # 11. CONFIGURE GRADLE
       - name: Configure Android Gradle
         run: |
           set -e
@@ -318,14 +291,12 @@ jobs:
           p = Path("android/app/build.gradle")
           s = p.read_text()
 
-          # Remove invalid Capacitor plugin
           s = re.sub(
               r"(?m)^\s*id\s+['\"]com\.capacitorjs\.android['\"]\s*\n",
               "",
               s
           )
 
-          # Apply Kotlin plugin
           if "org.jetbrains.kotlin.android" not in s and \
              "kotlin-android" not in s:
 
@@ -351,7 +322,6 @@ jobs:
                       + s
                   )
 
-          # BouncyCastle dependencies
           if "org.bouncycastle:bcprov-jdk18on:1.80" not in s:
               s += """
 
@@ -361,7 +331,6 @@ jobs:
           }
           """
 
-          # Duplicate META-INF resource exclusion
           if "META-INF/versions/9/OSGI-INF/MANIFEST.MF" not in s:
               s += """
 
@@ -392,7 +361,6 @@ jobs:
           echo "Gradle configuration verified."
           cat "$APP_GRADLE"
 
-      # 12. GENERATE GRADLE WRAPPER
       - name: Generate Gradle Wrapper
         run: |
           set -e
@@ -410,7 +378,6 @@ jobs:
 
           echo "Gradle wrapper ready."
 
-      # 13. FIX AND VALIDATE MANIFEST
       - name: Validate Android Manifest
         run: |
           set -e
@@ -428,7 +395,6 @@ jobs:
           )
 
           content = manifest.read_text(encoding="utf-8-sig")
-
           lines = content.splitlines()
 
           lines = [
@@ -437,7 +403,6 @@ jobs:
           ]
 
           content = "\n".join(lines).lstrip()
-
           root = ET.fromstring(content)
 
           ET.register_namespace(
@@ -461,7 +426,6 @@ jobs:
 
           echo "Manifest validation successful."
 
-      # 14. BUILD APK
       - name: Build Android APK
         run: |
           set -e
@@ -472,7 +436,6 @@ jobs:
             --stacktrace \
             --no-daemon
 
-      # 15. VERIFY APK
       - name: Verify APK
         run: |
           set -e
@@ -484,7 +447,6 @@ jobs:
           echo "APK successfully generated:"
           ls -lh "$APK"
 
-      # 16. UPLOAD APK
       - name: Upload NSYNC APK
         uses: actions/upload-artifact@v4
         with:
