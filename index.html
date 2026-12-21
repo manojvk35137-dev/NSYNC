@@ -1,11 +1,12 @@
 
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="theme-color" content="#080d1b">
-    <meta name="description" content="NSYNC Universal TV Remote">
+    <meta name="description" content="NSYNC Smart TV Remote">
 
     <title>NSYNC Universal TV Remote</title>
 
@@ -18,8 +19,10 @@
 
     <!-- HEADER -->
     <header class="header">
+
         <div class="brand">
             <div class="brand-logo">N</div>
+
             <div>
                 <h1>NSYNC</h1>
                 <p>UNIVERSAL TV REMOTE</p>
@@ -30,87 +33,112 @@
             <span id="connectionDot" class="status-dot"></span>
             <span id="connectionStatus">Not Connected</span>
         </div>
+
     </header>
 
-    <!-- MAIN CONTENT -->
     <main>
 
-        <!-- DEVICE DISCOVERY -->
+        <!-- FIND TV -->
         <section class="panel" id="devicePanel">
 
             <div class="section-heading">
                 <div>
-                    <h2>Find your TV</h2>
+                    <h2>Find Your TV</h2>
                     <p>Discover compatible TVs on your Wi-Fi network.</p>
                 </div>
 
                 <span class="section-icon">📺</span>
             </div>
 
-            <button id="findTvBtn" class="primary-btn" type="button">
-                <span>⌕</span>
-                Find TV
+            <button
+                id="findTvBtn"
+                class="primary-btn"
+                type="button">
+                🔍 Find TV
+            </button>
+
+            <button
+                id="stopDiscoveryBtn"
+                class="secondary-btn"
+                type="button">
+                Stop Discovery
             </button>
 
             <div id="discoveryStatus" class="info-text">
-                Make sure your phone and TV are connected to the same Wi-Fi.
+                Connect your phone and TV to the same Wi-Fi.
             </div>
 
+            <!-- DEVICE LIST -->
             <div id="deviceList" class="device-list">
+
                 <div class="empty-state">
                     <span>📡</span>
-                    <p>No devices found yet.</p>
+                    <p>No TV found yet.</p>
                 </div>
+
             </div>
 
+            <!-- MANUAL IP -->
             <div class="manual-connect">
-                <h3>Manual connection</h3>
+
+                <h3>Manual TV Selection</h3>
 
                 <label for="tvIp">TV IP Address</label>
 
                 <div class="input-row">
+
                     <input
                         id="tvIp"
                         type="text"
                         inputmode="decimal"
-                        placeholder="Example: 192.168.1.100"
-                        autocomplete="off"
-                    >
+                        placeholder="192.168.1.100"
+                        autocomplete="off">
 
-                    <button id="manualConnectBtn" type="button">
+                    <button
+                        id="manualConnectBtn"
+                        type="button">
                         Select
                     </button>
+
                 </div>
+
             </div>
 
         </section>
 
         <!-- SELECTED TV -->
-        <section class="panel selected-panel" id="selectedPanel">
+        <section class="panel" id="selectedPanel">
 
             <div class="section-heading">
                 <div>
-                    <h2>Selected device</h2>
-                    <p>Confirm your TV before connecting.</p>
+                    <h2>Selected TV</h2>
+                    <p>Check your selected device.</p>
                 </div>
+
                 <span class="section-icon">✓</span>
             </div>
 
             <div class="selected-device">
+
                 <div class="tv-icon">📺</div>
 
                 <div class="selected-details">
+
                     <h3 id="selectedTvName">No TV selected</h3>
-                    <p id="selectedTvIp">Select a TV to continue</p>
+
+                    <p id="selectedTvIp">
+                        Select a TV to continue.
+                    </p>
+
                 </div>
+
             </div>
 
             <button
                 id="connectBtn"
                 class="primary-btn"
                 type="button"
-                disabled
-            >
+                disabled>
                 Connect to TV
             </button>
 
@@ -118,8 +146,7 @@
                 id="disconnectBtn"
                 class="secondary-btn"
                 type="button"
-                hidden
-            >
+                hidden>
                 Disconnect
             </button>
 
@@ -129,44 +156,47 @@
         <section class="panel" id="pairingPanel">
 
             <div class="section-heading">
+
                 <div>
-                    <h2>TV Pairing</h2>
-                    <p>Pair NSYNC with your Android TV or Google TV.</p>
+                    <h2>Secure Pairing</h2>
+                    <p>Connect NSYNC with Android TV or Google TV.</p>
                 </div>
+
                 <span class="section-icon">🔐</span>
+
             </div>
 
             <div id="pairingStatus" class="info-text">
-                Connect to a TV before starting pairing.
+                Select a TV before pairing.
             </div>
 
             <button
                 id="startPairingBtn"
                 class="primary-btn"
                 type="button"
-                disabled
-            >
+                disabled>
                 Start Pairing
             </button>
 
+            <!-- PIN -->
             <div id="pinSection" class="pin-section" hidden>
 
-                <label for="pairingPin">Enter the PIN shown on your TV</label>
+                <label for="pairingPin">
+                    Enter the PIN displayed on your TV
+                </label>
 
                 <input
                     id="pairingPin"
                     type="text"
-                    inputmode="numeric"
+                    inputmode="text"
                     maxlength="6"
-                    placeholder="Enter TV PIN"
-                    autocomplete="one-time-code"
-                >
+                    placeholder="6-character PIN"
+                    autocomplete="one-time-code">
 
                 <button
                     id="finishPairingBtn"
                     class="primary-btn"
-                    type="button"
-                >
+                    type="button">
                     Confirm PIN
                 </button>
 
@@ -176,8 +206,7 @@
                 id="cancelPairingBtn"
                 class="secondary-btn"
                 type="button"
-                hidden
-            >
+                hidden>
                 Cancel Pairing
             </button>
 
@@ -187,67 +216,80 @@
         <section class="panel protect-panel">
 
             <div class="section-heading">
+
                 <div>
-                    <h2>Protect Mode</h2>
-                    <p>Block remote commands from this app.</p>
+                    <h2>TV Protect Mode</h2>
+                    <p>Block commands sent through NSYNC.</p>
                 </div>
+
                 <span class="section-icon">🛡️</span>
+
             </div>
 
             <div class="protect-row">
+
                 <div>
-                    <strong id="protectStatus">Protect Mode OFF</strong>
+
+                    <strong id="protectStatus">
+                        Protect Mode OFF
+                    </strong>
+
                     <p id="protectDescription">
                         Remote commands are allowed.
                     </p>
+
                 </div>
 
                 <label class="switch">
+
                     <input
                         id="protectToggle"
-                        type="checkbox"
-                    >
+                        type="checkbox">
+
                     <span class="slider"></span>
+
                 </label>
+
             </div>
 
             <div class="warning-text">
-                Protect Mode blocks commands sent through NSYNC.
+                This feature blocks NSYNC commands only.
                 It is not a certified TV hardware safety system.
             </div>
 
         </section>
 
-        <!-- REMOTE CONTROL -->
+        <!-- REMOTE -->
         <section class="panel remote-panel" id="remotePanel">
 
             <div class="section-heading">
+
                 <div>
                     <h2>Remote Control</h2>
                     <p id="remoteStatus">
-                        Connect and pair your TV to use the remote.
+                        Connect and pair your TV first.
                     </p>
                 </div>
+
                 <span class="section-icon">🎮</span>
+
             </div>
 
-            <!-- POWER / HOME -->
+            <!-- TOP BUTTONS -->
             <div class="remote-top-buttons">
 
                 <button
                     class="remote-button power-button"
                     data-key="POWER"
                     type="button"
-                    aria-label="Power"
-                >
+                    aria-label="Power">
                     ⏻
                 </button>
 
                 <button
                     class="remote-button"
                     data-key="HOME"
-                    type="button"
-                >
+                    type="button">
                     ⌂
                     <small>HOME</small>
                 </button>
@@ -255,8 +297,7 @@
                 <button
                     class="remote-button"
                     data-key="BACK"
-                    type="button"
-                >
+                    type="button">
                     ↶
                     <small>BACK</small>
                 </button>
@@ -269,44 +310,35 @@
                 <button
                     class="remote-button dpad-up"
                     data-key="UP"
-                    type="button"
-                    aria-label="Up"
-                >
+                    type="button">
                     ▲
                 </button>
 
                 <button
                     class="remote-button dpad-left"
                     data-key="LEFT"
-                    type="button"
-                    aria-label="Left"
-                >
+                    type="button">
                     ◀
                 </button>
 
                 <button
                     class="remote-button dpad-ok"
                     data-key="CENTER"
-                    type="button"
-                >
+                    type="button">
                     OK
                 </button>
 
                 <button
                     class="remote-button dpad-right"
                     data-key="RIGHT"
-                    type="button"
-                    aria-label="Right"
-                >
+                    type="button">
                     ▶
                 </button>
 
                 <button
                     class="remote-button dpad-down"
                     data-key="DOWN"
-                    type="button"
-                    aria-label="Down"
-                >
+                    type="button">
                     ▼
                 </button>
 
@@ -318,8 +350,7 @@
                 <button
                     class="remote-button"
                     data-key="VOLUME_DOWN"
-                    type="button"
-                >
+                    type="button">
                     −
                     <small>VOL</small>
                 </button>
@@ -327,8 +358,7 @@
                 <button
                     class="remote-button"
                     data-key="MUTE"
-                    type="button"
-                >
+                    type="button">
                     🔇
                     <small>MUTE</small>
                 </button>
@@ -336,8 +366,7 @@
                 <button
                     class="remote-button"
                     data-key="VOLUME_UP"
-                    type="button"
-                >
+                    type="button">
                     +
                     <small>VOL</small>
                 </button>
@@ -350,24 +379,21 @@
                 <button
                     class="remote-button"
                     data-key="REWIND"
-                    type="button"
-                >
+                    type="button">
                     ◀◀
                 </button>
 
                 <button
                     class="remote-button"
                     data-key="PLAY_PAUSE"
-                    type="button"
-                >
+                    type="button">
                     ▶Ⅱ
                 </button>
 
                 <button
                     class="remote-button"
                     data-key="FAST_FORWARD"
-                    type="button"
-                >
+                    type="button">
                     ▶▶
                 </button>
 
@@ -375,15 +401,18 @@
 
         </section>
 
-        <!-- APP LAUNCHER -->
-        <section class="panel">
+        <!-- TV APPS -->
+        <section class="panel apps-panel">
 
             <div class="section-heading">
+
                 <div>
-                    <h2>TV Apps</h2>
-                    <p>Launch supported apps on your TV.</p>
+                    <h2>TV Applications</h2>
+                    <p>Open supported applications on your TV.</p>
                 </div>
+
                 <span class="section-icon">▦</span>
+
             </div>
 
             <div class="app-grid">
@@ -391,8 +420,7 @@
                 <button
                     class="app-tile"
                     data-app="youtube"
-                    type="button"
-                >
+                    type="button">
                     <span>▶</span>
                     YouTube
                 </button>
@@ -400,34 +428,31 @@
                 <button
                     class="app-tile"
                     data-app="netflix"
-                    type="button"
-                >
+                    type="button">
                     <span>🎬</span>
                     Netflix
                 </button>
 
                 <button
                     class="app-tile"
-                    data-app="prime"
-                    type="button"
-                >
-                    <span>▶</span>
-                    Prime Video
+                    data-app="hotstar"
+                    type="button">
+                    <span>★</span>
+                    Hotstar
                 </button>
 
                 <button
                     class="app-tile"
-                    data-app="settings"
-                    type="button"
-                >
-                    <span>⚙</span>
-                    Settings
+                    data-app="vlc"
+                    type="button">
+                    <span>▶</span>
+                    VLC
                 </button>
 
             </div>
 
             <p class="info-text">
-                App launching depends on TV compatibility and installed apps.
+                App availability depends on TV compatibility.
             </p>
 
         </section>
@@ -436,17 +461,28 @@
 
     <!-- FOOTER -->
     <footer class="footer">
+
         <div class="footer-logo">NSYNC</div>
+
         <p>Smart TV Remote Controller</p>
-        <p class="footer-version">Version 1.0.0</p>
+
+        <p class="footer-version">
+            Version 1.0.0
+        </p>
+
     </footer>
 
 </div>
 
-<!-- NOTIFICATION -->
-<div id="toast" class="toast" role="status" aria-live="polite"></div>
+<!-- TOAST -->
+<div
+    id="toast"
+    class="toast"
+    role="status"
+    aria-live="polite">
+</div>
 
-<!-- BUILT JAVASCRIPT -->
+<!-- JAVASCRIPT -->
 <script src="./script.js"></script>
 
 </body>
