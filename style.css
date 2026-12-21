@@ -1,8 +1,8 @@
 
 /* ==========================================
    NSYNC SMART TV REMOTE
-   PREMIUM FIXED SCREEN UI
-   NO PAGE SCROLL + BOTTOM NAVIGATION
+   PREMIUM COMPLETE CSS
+   FIXED SCREEN UI
 ========================================== */
 
 :root {
@@ -73,9 +73,7 @@ button:active {
     transform: scale(.96);
 }
 
-/* ==========================================
-   APP
-========================================== */
+/* APP */
 
 .app {
     width: 100%;
@@ -92,9 +90,7 @@ button:active {
     overflow: hidden;
 }
 
-/* ==========================================
-   HEADER
-========================================== */
+/* HEADER */
 
 .header {
     flex-shrink: 0;
@@ -102,7 +98,7 @@ button:active {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 10px;
+    gap: 7px;
     margin-bottom: 10px;
 }
 
@@ -144,6 +140,7 @@ button:active {
     gap: 6px;
     font-size: 10px;
     color: var(--muted);
+    white-space: nowrap;
 }
 
 #connectionDot,
@@ -163,16 +160,73 @@ button:active {
     box-shadow: 0 0 10px #35e5a188;
 }
 
-/* ==========================================
-   MAIN AREA
-========================================== */
+/* PROTECT HEADER */
+
+.protect-header {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    padding-left: 7px;
+    margin-left: 2px;
+    border-left: 1px solid var(--border);
+    font-size: 9px;
+    font-weight: 800;
+}
+
+/* SWITCH */
+
+.switch {
+    position: relative;
+    display: inline-block;
+    width: 35px;
+    height: 20px;
+    flex-shrink: 0;
+}
+
+.switch input {
+    position: absolute;
+    opacity: 0;
+    width: 0;
+    height: 0;
+}
+
+.slider {
+    position: absolute;
+    inset: 0;
+    cursor: pointer;
+    background: #344159;
+    border-radius: 30px;
+    transition: .25s;
+}
+
+.slider::before {
+    content: "";
+    position: absolute;
+    width: 14px;
+    height: 14px;
+    left: 3px;
+    top: 3px;
+    border-radius: 50%;
+    background: white;
+    transition: .25s;
+}
+
+.switch input:checked + .slider {
+    background: #1eaf83;
+}
+
+.switch input:checked + .slider::before {
+    transform: translateX(15px);
+}
+
+/* MAIN AREA */
 
 .main-area {
     flex: 1;
     min-height: 0;
     width: 100%;
     position: relative;
-    overflow: hidden !important;
+    overflow: hidden;
 }
 
 .page-view {
@@ -180,7 +234,7 @@ button:active {
     width: 100%;
     height: 100%;
     min-height: 0;
-    overflow: hidden !important;
+    overflow: hidden;
     flex-direction: column;
     gap: 10px;
     animation: pageAppear .2s ease;
@@ -201,9 +255,7 @@ button:active {
     }
 }
 
-/* ==========================================
-   PAGE HEADINGS
-========================================== */
+/* PAGE HEADINGS */
 
 .page-heading {
     flex-shrink: 0;
@@ -231,9 +283,7 @@ button:active {
     margin-top: 4px;
 }
 
-/* ==========================================
-   PANELS
-========================================== */
+/* PANELS */
 
 .panel {
     min-width: 0;
@@ -277,9 +327,7 @@ button:active {
     flex-shrink: 0;
 }
 
-/* ==========================================
-   HOME
-========================================== */
+/* HOME */
 
 .hero-section {
     min-height: 175px;
@@ -366,6 +414,26 @@ button:active {
     font-weight: 800;
 }
 
+.home-device {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    min-height: 75px;
+}
+
+.home-device h3 {
+    font-size: 13px;
+}
+
+.home-device p {
+    font-size: 10px;
+    color: var(--muted);
+    margin-top: 4px;
+}
+
+/* QUICK APPS */
+
 .app-grid {
     display: grid;
     grid-template-columns: repeat(4,minmax(0,1fr));
@@ -408,26 +476,7 @@ button:active {
     color: #ffad43;
 }
 
-.home-device {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 10px;
-}
-
-.home-device h3 {
-    font-size: 13px;
-}
-
-.home-device p {
-    font-size: 10px;
-    color: var(--muted);
-    margin-top: 4px;
-}
-
-/* ==========================================
-   DEVICE PAGE
-========================================== */
+/* DEVICE PAGE */
 
 #devicesView {
     gap: 8px;
@@ -448,7 +497,12 @@ button:active {
 #devicePanel .device-list {
     flex: 1;
     min-height: 0;
-    overflow: hidden;
+    overflow: auto;
+    scrollbar-width: none;
+}
+
+#devicePanel .device-list::-webkit-scrollbar {
+    display: none;
 }
 
 #findTvBtn,
@@ -640,9 +694,7 @@ input:focus {
     margin-top: 7px;
 }
 
-/* ==========================================
-   REMOTE PAGE
-========================================== */
+/* REMOTE PAGE */
 
 #remoteView {
     justify-content: flex-start;
@@ -700,10 +752,38 @@ input:focus {
     transform: scale(.94);
 }
 
+/* POWER CIRCLE */
+
 .power-button {
-    background: #542337;
+    background: linear-gradient(145deg,#542337,#251a2c);
+    border: 1px solid #ff547570;
     color: #ff8299;
 }
+
+.power-circle-icon {
+    display: block;
+    position: relative;
+    width: 25px;
+    height: 25px;
+    border: 2.5px solid #ff5475;
+    border-top-color: transparent;
+    border-radius: 50%;
+    filter: drop-shadow(0 0 5px #ff547566);
+}
+
+.power-line {
+    position: absolute;
+    display: block;
+    width: 2.5px;
+    height: 15px;
+    background: #ff5475;
+    border-radius: 5px;
+    top: -5px;
+    left: 50%;
+    transform: translateX(-50%);
+}
+
+/* DPAD */
 
 .dpad {
     position: relative;
@@ -779,9 +859,14 @@ input:focus {
     height: 42px;
 }
 
-/* ==========================================
-   PROTECT PAGE
-========================================== */
+/* REMOTE APPS */
+
+.remote-apps {
+    grid-template-columns: repeat(4,minmax(0,1fr));
+    gap: 7px;
+}
+
+/* PROTECT */
 
 #protectView {
     justify-content: flex-start;
@@ -837,53 +922,7 @@ input:focus {
     margin-top: 10px;
 }
 
-/* SWITCH */
-
-.switch {
-    position: relative;
-    width: 48px;
-    height: 27px;
-    flex-shrink: 0;
-}
-
-.switch input {
-    position: absolute;
-    opacity: 0;
-    width: 0;
-    height: 0;
-}
-
-.slider {
-    position: absolute;
-    inset: 0;
-    border-radius: 30px;
-    background: #344159;
-    transition: .25s;
-}
-
-.slider::before {
-    content: "";
-    position: absolute;
-    width: 19px;
-    height: 19px;
-    left: 4px;
-    top: 4px;
-    border-radius: 50%;
-    background: white;
-    transition: .25s;
-}
-
-.switch input:checked + .slider {
-    background: #1eaf83;
-}
-
-.switch input:checked + .slider::before {
-    transform: translateX(21px);
-}
-
-/* ==========================================
-   BOTTOM NAVIGATION
-========================================== */
+/* BOTTOM NAVIGATION */
 
 .bottom-nav {
     flex-shrink: 0;
@@ -892,7 +931,7 @@ input:focus {
     margin-top: 8px;
     padding: 5px 5px max(5px,env(safe-area-inset-bottom));
     display: grid;
-    grid-template-columns: repeat(4,1fr);
+    grid-template-columns: repeat(3,1fr);
     gap: 5px;
     border-radius: 17px;
     border: 1px solid var(--border);
@@ -930,9 +969,7 @@ input:focus {
     filter: drop-shadow(0 0 6px #36d9f5aa);
 }
 
-/* ==========================================
-   TOAST
-========================================== */
+/* TOAST */
 
 #toast {
     position: fixed;
@@ -960,9 +997,7 @@ input:focus {
     transform: translate(-50%,0);
 }
 
-/* ==========================================
-   DISCONNECT
-========================================== */
+/* DISCONNECT */
 
 .disconnect-btn {
     background: linear-gradient(110deg,#a52e4b,#76233d);
@@ -971,9 +1006,7 @@ input:focus {
     font-weight: 800;
 }
 
-/* ==========================================
-   SMALL SCREENS
-========================================== */
+/* RESPONSIVE */
 
 @media (max-width: 380px) {
     .app {
@@ -1010,12 +1043,21 @@ input:focus {
 
     .header-status {
         font-size: 9px;
+        gap: 4px;
+    }
+
+    .protect-header {
+        gap: 3px;
+        padding-left: 4px;
+        font-size: 8px;
+    }
+
+    .brand h1 {
+        font-size: 16px;
     }
 }
 
-/* ==========================================
-   SHORT / LANDSCAPE SCREENS
-========================================== */
+/* SHORT SCREENS */
 
 @media (max-height: 650px) {
     .header {
@@ -1075,10 +1117,6 @@ input:focus {
         margin-top: 5px;
     }
 }
-
-/* ==========================================
-   VERY SHORT SCREENS
-========================================== */
 
 @media (max-height: 520px) {
     .remote-top .remote-button {
