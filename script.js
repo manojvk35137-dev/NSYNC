@@ -1,3 +1,4 @@
+
 import { Capacitor, registerPlugin } from "@capacitor/core";
 
 const NsyncRemote = registerPlugin("NsyncRemote");
@@ -152,6 +153,15 @@ function setPairingStatus(message) {
     }
 }
 
+function clearMouseConnectionPending() {
+    mouseConnectionPending = false;
+
+    if (mouseConnectionTimer) {
+        clearTimeout(mouseConnectionTimer);
+        mouseConnectionTimer = null;
+    }
+}
+
 function updateMouseStatus(message, connected = false) {
     if (el.mouseStatus) {
         el.mouseStatus.textContent = message;
@@ -161,7 +171,10 @@ function updateMouseStatus(message, connected = false) {
 
     if (el.mouseConnectBtn) {
         el.mouseConnectBtn.disabled =
-            protectEnabled || mouseStarting || mouseConnectionPending;
+            protectEnabled ||
+            mouseStarting ||
+            mouseConnectionPending ||
+            connected;
     }
 
     if (el.mouseNote) {
@@ -172,11 +185,15 @@ function updateMouseStatus(message, connected = false) {
 function refreshMouseStatus() {
     if (protectEnabled) {
         updateMouseStatus("Blocked by Protect Mode");
+        if (el.mouseConnectBtn) {
+            el.mouseConnectBtn.textContent = "Connect Mouse";
+        }
         return;
     }
 
     if (mouseConnected) {
         updateMouseStatus("Connected to TV — mouse is ready", true);
+
         if (el.mouseConnectBtn) {
             el.mouseConnectBtn.textContent = "Connected";
             el.mouseConnectBtn.disabled = true;
@@ -186,6 +203,7 @@ function refreshMouseStatus() {
 
     if (mouseConnectionPending) {
         updateMouseStatus("Connecting to TV…");
+
         if (el.mouseConnectBtn) {
             el.mouseConnectBtn.textContent = "Connecting…";
             el.mouseConnectBtn.disabled = true;
@@ -193,8 +211,19 @@ function refreshMouseStatus() {
         return;
     }
 
+    if (mouseStarting) {
+        updateMouseStatus("Starting Bluetooth mouse…");
+
+        if (el.mouseConnectBtn) {
+            el.mouseConnectBtn.textContent = "Starting…";
+            el.mouseConnectBtn.disabled = true;
+        }
+        return;
+    }
+
     if (mouseReady) {
         updateMouseStatus("Mouse ready — select your TV");
+
         if (el.mouseConnectBtn) {
             el.mouseConnectBtn.textContent = "Connect TV";
             el.mouseConnectBtn.disabled = false;
@@ -206,7 +235,7 @@ function refreshMouseStatus() {
 
     if (el.mouseConnectBtn) {
         el.mouseConnectBtn.textContent = "Connect Mouse";
-        el.mouseConnectBtn.disabled = protectEnabled || mouseStarting;
+        el.mouseConnectBtn.disabled = false;
     }
 }
 
@@ -299,13 +328,10 @@ function updateProtectUI() {
         if (el.disconnectBtn) el.disconnectBtn.hidden = true;
         if (el.connectBtn) el.connectBtn.hidden = false;
 
+        clearMouseConnectionPending();
+
         mouseReady = false;
         mouseConnected = false;
-        mouseConnectionPending = false;
-        if (mouseConnectionTimer) {
-            clearTimeout(mouseConnectionTimer);
-            mouseConnectionTimer = null;
-        }
         mouseButtons = 0;
 
         setConnectionStatus("PROTECTED", false);
@@ -360,6 +386,8 @@ async function setProtectMode(enabled) {
             await plugin.enableTvProtect();
 
             protectEnabled = true;
+            clearMouseConnectionPending();
+
             mouseReady = false;
             mouseConnected = false;
             mouseButtons = 0;
@@ -427,7 +455,8 @@ function updateSelectedTV() {
             protectEnabled || busy || disconnecting;
         el.connectBtn.hidden = remoteConnected;
     }
-        if (el.startPairingBtn) {
+
+    if (el.startPairingBtn) {
         el.startPairingBtn.disabled =
             protectEnabled || busy || disconnecting;
     }
@@ -858,7 +887,7 @@ async function connectRemote() {
     if (protectEnabled) {
         await plugin.disconnectRemote();
         throw new Error("Protect Mode is ON.");
-            }
+    }
 
     remoteConnected = true;
     paired = true;
@@ -1049,7 +1078,6 @@ async function registerMouseListeners() {
     const plugin = getNativePlugin(false);
     if (!plugin) return;
 
-    // Remove old listeners to prevent duplicate events.
     try {
         await mouseConnectionListener?.remove();
     } catch (_) {}
@@ -1067,27 +1095,21 @@ async function registerMouseListeners() {
             event => {
                 mouseConnected = event.connected === true;
 
-                refreshMouseStatus();
-
                 if (mouseConnected) {
-                    mouseConnectionPending = false;
-                    if (mouseConnectionTimer) {
-                        clearTimeout(mouseConnectionTimer);
-                        mouseConnectionTimer = null;
-                    }
+                    clearMouseConnectionPending();
                     refreshMouseStatus();
                     toast("Bluetooth mouse connected.");
                 } else {
                     mouseButtons = 0;
                     mousePointerActive = false;
 
-                    // A false event can be emitted while the connect request
-                    // is still being processed. Keep the pending state until
-                    // a connection is confirmed or the timeout expires.
-                    if (!mouseConnectionPending && !protectEnabled) {
+                    // A false event while connecting does not prove
+                    // that the new connection attempt has failed.
+                    refreshMouseStatus();
+
+                    if (!protectEnabled && !mouseConnectionPending) {
                         toast("Bluetooth mouse disconnected.");
                     }
-                    refreshMouseStatus();
                 }
             }
         );
@@ -1176,10 +1198,13 @@ async function startBluetoothMouse() {
         await chooseBluetoothTV();
 
     } catch (error) {
+        clearMouseConnectionPending();
+
         mouseReady = false;
         mouseConnected = false;
 
         console.error("Mouse start error:", error);
+        updateMouseStatus(error.message || "Could not start Bluetooth mouse.");
         toast(error.message || "Could not start Bluetooth mouse.");
     } finally {
         mouseStarting = false;
@@ -1202,8 +1227,12 @@ async function chooseBluetoothTV() {
         const devices = result?.devices || [];
 
         if (!devices.length) {
+            updateMouseStatus(
+                "No paired TV found. Pair NSYNC Mouse in TV Bluetooth settings."
+            );
+
             toast(
-                "On your TV, open Bluetooth settings and pair with NSYNC Mouse. Then tap Connect Mouse again."
+                "Pair NSYNC Mouse with your TV first, then try again."
             );
             return;
         }
@@ -1216,19 +1245,28 @@ async function chooseBluetoothTV() {
             "Choose your paired TV by number:\n\n" + options
         );
 
-        if (answer === null) return;
+        if (answer === null) {
+            refreshMouseStatus();
+            return;
+        }
 
         const index = Number(answer) - 1;
 
-        if (!Number.isInteger(index) || index < 0 || index >= devices.length) {
+        if (
+            !Number.isInteger(index) ||
+            index < 0 ||
+            index >= devices.length
+        ) {
             toast("Invalid device selection.");
+            refreshMouseStatus();
             return;
         }
 
         const device = devices[index];
 
-        // Set this before calling native code so an immediate connection
-        // event cannot arrive before the pending state is recorded.
+        // Set pending BEFORE connectMouse because the native event
+        // may arrive while connectMouse() is still awaiting.
+        clearMouseConnectionPending();
         mouseConnectionPending = true;
         refreshMouseStatus();
 
@@ -1236,44 +1274,47 @@ async function chooseBluetoothTV() {
             address: device.address
         });
 
+        // The native event may already have confirmed connection.
         if (mouseConnected) {
-            mouseConnectionPending = false;
+            clearMouseConnectionPending();
             refreshMouseStatus();
             return;
         }
 
         updateMouseStatus("Connecting to " + device.name + "…");
-        toast("Waiting for " + device.name + " to connect.");
 
-        if (mouseConnectionTimer) {
-            clearTimeout(mouseConnectionTimer);
+        if (el.mouseConnectBtn) {
+            el.mouseConnectBtn.textContent = "Connecting…";
+            el.mouseConnectBtn.disabled = true;
         }
+
+        toast("Waiting for " + device.name + " to connect.");
 
         mouseConnectionTimer = setTimeout(() => {
             mouseConnectionTimer = null;
 
             if (!mouseConnected && mouseConnectionPending) {
                 mouseConnectionPending = false;
+
                 updateMouseStatus(
-                    "Connection not confirmed. Check pairing and TV Bluetooth support."
+                    "Connection not confirmed. Check TV pairing and Bluetooth support."
                 );
 
                 if (el.mouseConnectBtn) {
                     el.mouseConnectBtn.textContent = "Retry Connect";
-                    el.mouseConnectBtn.disabled = protectEnabled || mouseStarting;
+                    el.mouseConnectBtn.disabled = false;
                 }
+
+                toast("Mouse connection was not confirmed. Try again.");
             }
         }, 15000);
 
     } catch (error) {
-        mouseConnectionPending = false;
+        clearMouseConnectionPending();
 
-        if (mouseConnectionTimer) {
-            clearTimeout(mouseConnectionTimer);
-            mouseConnectionTimer = null;
-        }
+        const message =
+            error?.message || "Mouse connection failed.";
 
-        const message = error?.message || "Mouse connection failed.";
         updateMouseStatus("Connection failed: " + message);
 
         if (el.mouseConnectBtn) {
@@ -1288,6 +1329,7 @@ async function chooseBluetoothTV() {
 // ==========================================
 // SERIAL MOUSE REPORT QUEUE
 // ==========================================
+
 function queueMouseReport(report) {
     mouseMoveQueue = mouseMoveQueue
         .catch(() => {})
@@ -1364,7 +1406,6 @@ function updateMousePointer() {
 function handleTouchpadStart(event) {
     if (protectEnabled) return;
 
-    // Local cursor preview works even before Bluetooth connects.
     mousePointerActive = true;
 
     const point = event.touches?.[0] || event;
@@ -1408,7 +1449,6 @@ function handleTouchpadMove(event) {
 
     updateMousePointer();
 
-    // Sends movement only when Bluetooth mouse is connected.
     sendMouseMovement(dx * 1.5, dy * 1.5);
 
     event.preventDefault?.();
@@ -1537,13 +1577,10 @@ async function disconnectTV() {
             await plugin.cancelPairing();
         }
 
+        clearMouseConnectionPending();
+
         mouseReady = false;
         mouseConnected = false;
-        mouseConnectionPending = false;
-        if (mouseConnectionTimer) {
-            clearTimeout(mouseConnectionTimer);
-            mouseConnectionTimer = null;
-        }
         mouseButtons = 0;
 
         resetRemoteUI("DISCONNECTED");
@@ -1584,13 +1621,10 @@ async function registerProtectListener() {
                 if (protectEnabled) {
                     await stopDiscovery();
 
+                    clearMouseConnectionPending();
+
                     mouseReady = false;
                     mouseConnected = false;
-                    mouseConnectionPending = false;
-                    if (mouseConnectionTimer) {
-                        clearTimeout(mouseConnectionTimer);
-                        mouseConnectionTimer = null;
-                    }
                     mouseButtons = 0;
 
                     resetRemoteUI("PROTECTED");
@@ -1698,6 +1732,8 @@ if (document.readyState === "loading") {
 
 window.addEventListener("beforeunload", () => {
     if (discoveryTimer) clearTimeout(discoveryTimer);
+
+    clearMouseConnectionPending();
 
     stopDiscovery();
 
