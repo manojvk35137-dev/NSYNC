@@ -121,7 +121,7 @@ jobs:
           set -e
           npx cap sync android
 
-      # 9A. GENERATE PREMIUM NSYNC APP ICON
+      # 10. GENERATE PREMIUM NSYNC APP ICON
       - name: Generate NSYNC App Icon
         run: |
           set -e
@@ -137,9 +137,10 @@ jobs:
           from pathlib import Path
           import xml.etree.ElementTree as ET
 
+          # Read logo
           source = Image.open("nsync-logo.png").convert("RGBA")
 
-          # Create square icon canvas
+          # Create square canvas
           size = max(source.size)
 
           canvas = Image.new(
@@ -160,7 +161,7 @@ jobs:
 
           res = Path("android/app/src/main/res")
 
-          # Generate launcher icons
+          # Launcher icon sizes
           icon_sizes = {
               "mipmap-mdpi": 48,
               "mipmap-hdpi": 72,
@@ -180,7 +181,7 @@ jobs:
 
               icon.save(target / "ic_launcher.png")
 
-          # Generate adaptive icon foreground
+          # Adaptive foreground
           drawable = res / "drawable"
           drawable.mkdir(parents=True, exist_ok=True)
 
@@ -193,7 +194,7 @@ jobs:
               drawable / "nsync_launcher.png"
           )
 
-          # Generate adaptive background color
+          # Adaptive background
           values = res / "values"
           values.mkdir(parents=True, exist_ok=True)
 
@@ -204,26 +205,35 @@ jobs:
               encoding="utf-8"
           )
 
-          # Generate adaptive launcher icon
+          # Adaptive icon XML
           adaptive = res / "mipmap-anydpi-v26"
           adaptive.mkdir(parents=True, exist_ok=True)
 
           (adaptive / "ic_launcher.xml").write_text(
-              '''<?xml version="1.0" encoding="utf-8"?>
-          <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
-              <background android:drawable="@color/nsync_icon_background"/>
-              <foreground android:drawable="@drawable/nsync_launcher"/>
-          </adaptive-icon>''',
+              '''<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+                  <background android:drawable="@color/nsync_icon_background"/>
+                  <foreground android:drawable="@drawable/nsync_launcher"/>
+              </adaptive-icon>''',
               encoding="utf-8"
           )
 
-          # Set launcher icon in AndroidManifest
+          # Fix AndroidManifest XML before parsing
           manifest = Path(
               "android/app/src/main/AndroidManifest.xml"
           )
 
-          tree = ET.parse(manifest)
-          root = tree.getroot()
+          content = manifest.read_text(encoding="utf-8-sig")
+
+          lines = content.splitlines()
+
+          lines = [
+              line for line in lines
+              if not line.strip().startswith("<?xml")
+          ]
+
+          content = "\n".join(lines).lstrip()
+
+          root = ET.fromstring(content)
 
           android_ns = "{http://schemas.android.com/apk/res/android}"
 
@@ -242,7 +252,12 @@ jobs:
               "@mipmap/ic_launcher"
           )
 
-          tree.write(
+          ET.register_namespace(
+              "android",
+              "http://schemas.android.com/apk/res/android"
+          )
+
+          ET.ElementTree(root).write(
               manifest,
               encoding="utf-8",
               xml_declaration=True
@@ -253,7 +268,7 @@ jobs:
 
           echo "Launcher icon ready."
 
-      # 10. CONFIGURE GRADLE
+      # 11. CONFIGURE GRADLE
       - name: Configure Android Gradle
         run: |
           set -e
@@ -275,6 +290,7 @@ jobs:
 
           if marker not in s:
               pattern = r"(dependencies\s*\{)"
+
               replacement = (
                   r"\1\n"
                   "        classpath 'org.jetbrains.kotlin:kotlin-gradle-plugin:2.0.21'"
@@ -302,7 +318,7 @@ jobs:
           p = Path("android/app/build.gradle")
           s = p.read_text()
 
-          # Remove invalid Capacitor Gradle plugin
+          # Remove invalid Capacitor plugin
           s = re.sub(
               r"(?m)^\s*id\s+['\"]com\.capacitorjs\.android['\"]\s*\n",
               "",
@@ -335,7 +351,7 @@ jobs:
                       + s
                   )
 
-          # Add BouncyCastle dependencies
+          # BouncyCastle dependencies
           if "org.bouncycastle:bcprov-jdk18on:1.80" not in s:
               s += """
 
@@ -345,7 +361,7 @@ jobs:
           }
           """
 
-          # Fix duplicate META-INF resource
+          # Duplicate META-INF resource exclusion
           if "META-INF/versions/9/OSGI-INF/MANIFEST.MF" not in s:
               s += """
 
@@ -376,7 +392,7 @@ jobs:
           echo "Gradle configuration verified."
           cat "$APP_GRADLE"
 
-      # 11. GRADLE WRAPPER
+      # 12. GENERATE GRADLE WRAPPER
       - name: Generate Gradle Wrapper
         run: |
           set -e
@@ -394,8 +410,8 @@ jobs:
 
           echo "Gradle wrapper ready."
 
-      # 12. FIX MANIFEST
-      - name: Fix Android Manifest
+      # 13. FIX AND VALIDATE MANIFEST
+      - name: Validate Android Manifest
         run: |
           set -e
 
@@ -403,21 +419,45 @@ jobs:
 
           test -f "$MANIFEST"
 
-          sed -i '1s/^\xEF\xBB\xBF//' "$MANIFEST"
-          sed -i '/^[[:space:]]*<?xml/d' "$MANIFEST"
+          python3 - <<'PY'
+          from pathlib import Path
+          import xml.etree.ElementTree as ET
 
-          echo "Manifest prepared."
+          manifest = Path(
+              "android/app/src/main/AndroidManifest.xml"
+          )
 
-      # 13. VALIDATE MANIFEST
-      - name: Validate Android Manifest
-        run: |
-          set -e
+          content = manifest.read_text(encoding="utf-8-sig")
+
+          lines = content.splitlines()
+
+          lines = [
+              line for line in lines
+              if not line.strip().startswith("<?xml")
+          ]
+
+          content = "\n".join(lines).lstrip()
+
+          root = ET.fromstring(content)
+
+          ET.register_namespace(
+              "android",
+              "http://schemas.android.com/apk/res/android"
+          )
+
+          ET.ElementTree(root).write(
+              manifest,
+              encoding="utf-8",
+              xml_declaration=True
+          )
+
+          print("AndroidManifest XML validated.")
+          PY
 
           sudo apt-get update -qq
           sudo apt-get install -y libxml2-utils
 
-          xmllint --noout \
-            android/app/src/main/AndroidManifest.xml
+          xmllint --noout "$MANIFEST"
 
           echo "Manifest validation successful."
 
