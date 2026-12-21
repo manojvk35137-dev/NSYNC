@@ -1,4 +1,3 @@
-
 package com.nsync.app
 
 import android.Manifest
@@ -133,17 +132,24 @@ class NsyncRemotePlugin : Plugin() {
                 data.put("registered", registered)
                 notifyListeners("mouseRegistrationChanged", data)
 
-                val pending = pendingMouseStartCall
-                pendingMouseStartCall = null
+                synchronized(stateLock) {
+                    val pending = pendingMouseStartCall
+                    pendingMouseStartCall = null
 
-                if (pending != null) {
-                    if (registered) {
-                        val result = JSObject()
-                        result.put("registered", true)
-                        result.put("message", "Bluetooth mouse is ready")
-                        pending.resolve(result)
-                    } else {
-                        pending.reject("Bluetooth mouse registration failed")
+                    if (pending != null) {
+                        if (registered) {
+                            val result = JSObject()
+                            result.put("registered", true)
+                            result.put(
+                                "message",
+                                "Bluetooth mouse is ready"
+                            )
+                            pending.resolve(result)
+                        } else {
+                            pending.reject(
+                                "Bluetooth mouse registration failed"
+                            )
+                        }
                     }
                 }
             }
@@ -162,7 +168,10 @@ class NsyncRemotePlugin : Plugin() {
 
                 val data = JSObject()
                 data.put("address", safeAddress(device))
-                data.put("connected", state == BluetoothProfile.STATE_CONNECTED)
+                data.put(
+                    "connected",
+                    state == BluetoothProfile.STATE_CONNECTED
+                )
                 data.put("state", state)
 
                 notifyListeners("mouseConnectionChanged", data)
@@ -179,11 +188,14 @@ class NsyncRemotePlugin : Plugin() {
                 if (profile != BluetoothProfile.HID_DEVICE) return
 
                 val hid = proxy as? BluetoothHidDevice
+
                 if (hid == null) {
-                    pendingMouseStartCall?.reject(
-                        "Bluetooth HID service unavailable"
-                    )
-                    pendingMouseStartCall = null
+                    synchronized(stateLock) {
+                        pendingMouseStartCall?.reject(
+                            "Bluetooth HID service unavailable"
+                        )
+                        pendingMouseStartCall = null
+                    }
                     return
                 }
 
@@ -194,7 +206,7 @@ class NsyncRemotePlugin : Plugin() {
                         "NSYNC Mouse",
                         "NSYNC Bluetooth Mouse",
                         "NSYNC",
-                        BluetoothHidDevice.SUBCLASS1_COMBO,
+                        BluetoothHidDevice.SUBCLASS1_MOUSE,
                         MOUSE_DESCRIPTOR
                     )
 
@@ -207,17 +219,21 @@ class NsyncRemotePlugin : Plugin() {
                     )
 
                     if (!accepted) {
-                        pendingMouseStartCall?.reject(
-                            "Android rejected Bluetooth mouse registration"
-                        )
-                        pendingMouseStartCall = null
+                        synchronized(stateLock) {
+                            pendingMouseStartCall?.reject(
+                                "Android rejected Bluetooth mouse registration"
+                            )
+                            pendingMouseStartCall = null
+                        }
                     }
 
                 } catch (error: Exception) {
-                    pendingMouseStartCall?.reject(
-                        error.message ?: "Could not register mouse"
-                    )
-                    pendingMouseStartCall = null
+                    synchronized(stateLock) {
+                        pendingMouseStartCall?.reject(
+                            error.message ?: "Could not register mouse"
+                        )
+                        pendingMouseStartCall = null
+                    }
                 }
             }
 
@@ -226,9 +242,19 @@ class NsyncRemotePlugin : Plugin() {
                 mouseRegistered = false
                 mouseDevice = null
 
+                synchronized(stateLock) {
+                    pendingMouseStartCall?.reject(
+                        "Bluetooth HID service disconnected"
+                    )
+                    pendingMouseStartCall = null
+                }
+
                 val data = JSObject()
                 data.put("connected", false)
-                data.put("message", "Bluetooth HID service disconnected")
+                data.put(
+                    "message",
+                    "Bluetooth HID service disconnected"
+                )
                 notifyListeners("mouseConnectionChanged", data)
             }
         }
@@ -375,7 +401,9 @@ class NsyncRemotePlugin : Plugin() {
         val granted = hasBluetoothPermission()
 
         if (!granted) {
-            call.reject("Bluetooth permission is required for mouse mode")
+            call.reject(
+                "Bluetooth permission is required for mouse mode"
+            )
             return
         }
 
@@ -403,14 +431,18 @@ class NsyncRemotePlugin : Plugin() {
             requireMousePermission()
 
             if (Build.VERSION.SDK_INT < 28) {
-                call.reject("Bluetooth HID Mouse requires Android 9 or newer")
+                call.reject(
+                    "Bluetooth HID Mouse requires Android 9 or newer"
+                )
                 return
             }
 
             val adapter = BluetoothAdapter.getDefaultAdapter()
 
             if (adapter == null) {
-                call.reject("Bluetooth is not available on this phone")
+                call.reject(
+                    "Bluetooth is not available on this phone"
+                )
                 return
             }
 
@@ -429,13 +461,17 @@ class NsyncRemotePlugin : Plugin() {
                 return
             }
 
-            if (pendingMouseStartCall != null) {
-                call.reject("Mouse initialization is already running")
-                return
-            }
+            synchronized(stateLock) {
+                if (pendingMouseStartCall != null) {
+                    call.reject(
+                        "Mouse initialization is already running"
+                    )
+                    return
+                }
 
-            pendingMouseStartCall = call
-            call.setKeepAlive(true)
+                pendingMouseStartCall = call
+                call.setKeepAlive(true)
+            }
 
             val accepted = adapter.getProfileProxy(
                 context,
@@ -444,14 +480,18 @@ class NsyncRemotePlugin : Plugin() {
             )
 
             if (!accepted) {
-                pendingMouseStartCall = null
+                synchronized(stateLock) {
+                    pendingMouseStartCall = null
+                }
                 call.reject(
                     "This phone does not expose Bluetooth HID Device support"
                 )
             }
 
         } catch (error: Exception) {
-            pendingMouseStartCall = null
+            synchronized(stateLock) {
+                pendingMouseStartCall = null
+            }
             call.reject(error.message ?: "Could not start mouse")
         }
     }
@@ -483,7 +523,9 @@ class NsyncRemotePlugin : Plugin() {
             call.resolve(result)
 
         } catch (error: Exception) {
-            call.reject(error.message ?: "Could not read paired devices")
+            call.reject(
+                error.message ?: "Could not read paired devices"
+            )
         }
     }
 
@@ -504,7 +546,9 @@ class NsyncRemotePlugin : Plugin() {
                     Regex("(?i)^([0-9A-F]{2}:){5}[0-9A-F]{2}$")
                 )
             ) {
-                call.reject("Valid paired Bluetooth device address required")
+                call.reject(
+                    "Valid paired Bluetooth device address required"
+                )
                 return
             }
 
@@ -512,7 +556,9 @@ class NsyncRemotePlugin : Plugin() {
                 ?: throw IllegalStateException("Start mouse first")
 
             if (!mouseRegistered) {
-                throw IllegalStateException("Bluetooth mouse is not registered")
+                throw IllegalStateException(
+                    "Bluetooth mouse is not registered"
+                )
             }
 
             val adapter = bluetoothAdapter
@@ -522,7 +568,7 @@ class NsyncRemotePlugin : Plugin() {
             val device = adapter.bondedDevices.firstOrNull {
                 it.address.equals(address, ignoreCase = true)
             } ?: throw IllegalStateException(
-                "Pair this TV from Android Bluetooth settings first"
+                "Pair this phone from the TV Bluetooth settings first"
             )
 
             val accepted = hid.connect(device)
@@ -541,7 +587,9 @@ class NsyncRemotePlugin : Plugin() {
             call.resolve(result)
 
         } catch (error: Exception) {
-            call.reject(error.message ?: "Could not connect mouse")
+            call.reject(
+                error.message ?: "Could not connect mouse"
+            )
         }
     }
 
@@ -582,13 +630,17 @@ class NsyncRemotePlugin : Plugin() {
             val sent = hid.sendReport(device, 1, report)
 
             if (!sent) {
-                throw IllegalStateException("Bluetooth mouse report failed")
+                throw IllegalStateException(
+                    "Bluetooth mouse report failed"
+                )
             }
 
             call.resolve()
 
         } catch (error: Exception) {
-            call.reject(error.message ?: "Could not send mouse report")
+            call.reject(
+                error.message ?: "Could not send mouse report"
+            )
         }
     }
 
@@ -607,7 +659,9 @@ class NsyncRemotePlugin : Plugin() {
             call.resolve(result)
 
         } catch (error: Exception) {
-            call.reject(error.message ?: "Could not stop mouse")
+            call.reject(
+                error.message ?: "Could not stop mouse"
+            )
         }
     }
 
@@ -687,7 +741,11 @@ class NsyncRemotePlugin : Plugin() {
                 stopMouseInternal()
             }
         } catch (error: Exception) {
-            Log.w(TAG, "Could not stop mouse for Protect Mode", error)
+            Log.w(
+                TAG,
+                "Could not stop mouse for Protect Mode",
+                error
+            )
         }
 
         val result = JSObject()
@@ -745,7 +803,9 @@ class NsyncRemotePlugin : Plugin() {
                                 host: String,
                                 port: Int
                             ) {
-                                if (isDestroyed() || ProtectMode.isEnabled()) return
+                                if (isDestroyed() ||
+                                    ProtectMode.isEnabled()
+                                ) return
 
                                 val validHost = checkHost(host) ?: return
                                 val data = JSObject()
@@ -781,7 +841,9 @@ class NsyncRemotePlugin : Plugin() {
             call.resolve()
 
         } catch (error: Exception) {
-            call.reject(error.message ?: "TV discovery failed")
+            call.reject(
+                error.message ?: "TV discovery failed"
+            )
         }
     }
 
@@ -798,7 +860,9 @@ class NsyncRemotePlugin : Plugin() {
             call.resolve()
 
         } catch (error: Exception) {
-            call.reject(error.message ?: "Could not stop discovery")
+            call.reject(
+                error.message ?: "Could not stop discovery"
+            )
         }
     }
 
@@ -922,7 +986,9 @@ class NsyncRemotePlugin : Plugin() {
         if (pin.isNullOrBlank() ||
             !pin.matches(Regex("^[0-9A-Fa-f]{6}$"))
         ) {
-            call.reject("Enter the six-character hexadecimal TV PIN")
+            call.reject(
+                "Enter the six-character hexadecimal TV PIN"
+            )
             return
         }
 
@@ -933,7 +999,9 @@ class NsyncRemotePlugin : Plugin() {
                 ?: throw IllegalStateException("Start TV pairing first")
 
             val connection = pairingConnection
-                ?: throw IllegalStateException("Pairing connection unavailable")
+                ?: throw IllegalStateException(
+                    "Pairing connection unavailable"
+                )
 
             val state = manager.finish(pin)
             ensureCommandsAllowed()
@@ -946,11 +1014,15 @@ class NsyncRemotePlugin : Plugin() {
             }
 
             if (state !is AtvPairingState.Paired) {
-                throw IllegalStateException("TV pairing was not completed")
+                throw IllegalStateException(
+                    "TV pairing was not completed"
+                )
             }
 
             val certificate = connection.pairedCertificate()
-                ?: throw IllegalStateException("Paired TV certificate unavailable")
+                ?: throw IllegalStateException(
+                    "Paired TV certificate unavailable"
+                )
 
             ensureCommandsAllowed()
 
@@ -1087,7 +1159,9 @@ class NsyncRemotePlugin : Plugin() {
             call.resolve()
 
         } catch (error: Exception) {
-            call.reject(error.message ?: "Could not send remote key")
+            call.reject(
+                error.message ?: "Could not send remote key"
+            )
         }
     }
 
@@ -1111,7 +1185,9 @@ class NsyncRemotePlugin : Plugin() {
         }
 
         if (packageId == null) {
-            call.reject("Provide a supported app name or valid packageId")
+            call.reject(
+                "Provide a supported app name or valid packageId"
+            )
             return
         }
 
@@ -1139,7 +1215,9 @@ class NsyncRemotePlugin : Plugin() {
             call.resolve(result)
 
         } catch (error: Exception) {
-            call.reject(error.message ?: "Could not launch TV app")
+            call.reject(
+                error.message ?: "Could not launch TV app"
+            )
         }
     }
 
@@ -1173,12 +1251,15 @@ class NsyncRemotePlugin : Plugin() {
         return when (state) {
             is AtvPairingState.Idle -> "idle"
             is AtvPairingState.Connecting -> "connecting"
-            is AtvPairingState.WaitingForRequestAck -> "waiting_request_ack"
-            is AtvPairingState.WaitingForOption -> "waiting_option"
+            is AtvPairingState.WaitingForRequestAck ->
+                "waiting_request_ack"
+            is AtvPairingState.WaitingForOption ->
+                "waiting_option"
             is AtvPairingState.WaitingForConfigurationAck ->
                 "waiting_configuration_ack"
             is AtvPairingState.AwaitingPin -> "awaiting_pin"
-            is AtvPairingState.WaitingForSecretAck -> "waiting_secret_ack"
+            is AtvPairingState.WaitingForSecretAck ->
+                "waiting_secret_ack"
             is AtvPairingState.Paired -> "paired"
             is AtvPairingState.Failed -> "failed"
         }
@@ -1231,8 +1312,10 @@ class NsyncRemotePlugin : Plugin() {
             Log.w(TAG, "Mouse cleanup failed", error)
         }
 
-        pendingMouseStartCall?.reject("NSYNC plugin destroyed")
-        pendingMouseStartCall = null
+        synchronized(stateLock) {
+            pendingMouseStartCall?.reject("NSYNC plugin destroyed")
+            pendingMouseStartCall = null
+        }
 
         operationExecutor.shutdownNow()
         mouseExecutor.shutdownNow()
